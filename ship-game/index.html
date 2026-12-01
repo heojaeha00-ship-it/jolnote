@@ -1484,7 +1484,7 @@ function updateNPCs(dt){
     n.mesh.position.set(n.x, AREAS[n.area].y-(sitting?0.42:0)+bob, -n.s);
     n.mesh.rotation.y=-n.face*D2R + (arrived && g.act==='stand' ? Math.sin(G.t/TS*0.4+n.seed)*0.06 : 0);
     animNPC(n.mesh, n.v, dt, arrived?g.act:'walk', holding);
-    const pd=Math.hypot(player.x-n.x,player.s-n.s); const tag=n.mesh.userData.tag; tag.visible = n.area===player.area && pd<18;
+    const pd=Math.hypot(player.x-n.x,player.s-n.s); const tag=n.mesh.userData.tag; tag.visible = n.area===player.area && pd<18 && !(AREAS[n.area].indoor && pd<1.4);
     if (tag.visible) tag.userData.set(n.name, n.lbl, !!questOffer(n.id));
   }
 }
@@ -2800,6 +2800,7 @@ function layoutBubbles(cam){
     if (b.life<=0 || !bubbleVisible(b.id)){ s.visible=false; continue; }
     s.position.y = b.id==='player' ? 2.15 : 2.62; s.updateMatrixWorld();
     s.getWorldPosition(_bv); const d=Math.max(0.5,_bv.distanceTo(cam.position));
+    { const pj=_bv.clone().project(cam); if (pj.z>1 || Math.abs(pj.x)>0.97 || d<1.1){ s.visible=false; continue; } } // 화면 밖·너무 가까운 말풍선은 숨김 (가장자리에 거대하게 잘려 보이는 문제)
     const k=Math.min(1, asp/1.25)*(indoor ? 0.4*clamp(0.72+d*0.06,0.8,1.08) : 0.4*clamp(1.12-d*0.014,0.85,1.1));
     const W=vh1*d*k; const tp=Math.min(1,b.age/0.24)-1, pop = 1+2.7*tp*tp*tp+1.7*tp*tp;
     s.scale.set(Math.max(0.01,W*pop), Math.max(0.01,W*BH/BW*pop), 1);
