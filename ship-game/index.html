@@ -247,6 +247,8 @@ body.touch .fnudge{bottom:auto;top:calc(120px + env(safe-area-inset-top,0px))}bo
 #k2sing .k2tip{margin:6px 0 0;color:var(--dim);font-size:12px;text-align:center}
 @media (max-width:520px){#k2sing .k2h span{display:none}#k2sing .k2h b{font-size:17px}}
 @media (max-height:560px){#k2sing canvas{max-height:46vh;width:auto;margin:0 auto}#k2sing .k2lanes button{min-height:46px}}
+/* [모듈 G] */
+.gList{display:flex;flex-direction:column;gap:6px;max-height:46vh;overflow:auto}.gItem{text-align:left;font-size:14px}.gItem.on{background:rgba(70,198,207,.28);border-color:#46c6cf}
 </style>
 <!--HEAD-END-->
 </head>
@@ -1031,8 +1033,8 @@ const EVENTS = [
   {id:'drill', g:'drill', t:at(1,15,0), fn:()=>drillStart()},
   {id:'drillTO', g:'drill', t:at(1,15,40), fn:()=>drillTimeout()},
   ...[1,2].flatMap(d=>[[7,0,'아침'],[11,30,'점심'],[17,0,'저녁']].map(([h,m,n])=>({id:'meal'+d+h, g:'life', t:at(d,h,m), fn:()=>{ say('선내 방송',`${n} 식사 시간입니다. 당직자는 교대로 식사 바랍니다.`); }}))),
-  {id:'emMob', g:'day', t:at(1,10,55), fn:()=>emgStart('mob')},
-  {id:'emBlack', g:'day', t:at(1,9,5), fn:()=>emgStart('black')},
+  {id:'emMob', g:'day', t:at(1,10,55), fn:()=>{ if ((G.dayEmg??=Math.random()<0.5?'mob':'black')==='mob') emgStart('mob'); }},
+  {id:'emBlack', g:'day', t:at(1,9,5), fn:()=>{ if ((G.dayEmg??=Math.random()<0.5?'mob':'black')==='black') emgStart('black'); }},
   {id:'emFire', g:'night', t:at(1,23,10), fn:()=>emgStart('fire')},
   {id:'ptCall',  g:'party', t:at(1,18,15), fn:()=>{ say('선내 방송','오늘 18시 30분 식당에서 선장님 주최 회식이 있습니다. 전 선원 참석 바랍니다.'); }},
   {id:'ptStart', g:'party', t:at(1,18,30), fn:()=>partyStart()},
@@ -1788,7 +1790,7 @@ function togglePhone(){
 /* ============================ 미션 시작 / 종료 ============================ */
 function resetAll(){
   closePanel(); if (G.rev) endRev(); if (G.emg){ if (G.emg.mesh) scene.remove(G.emg.mesh); G.emg=null; } document.body.classList.remove('emg'); for (const t of [...targets]) removeTarget(t); for (const ml of mooringLines) scene.remove(ml.l); mooringLines.length=0;
-  Object.assign(G, {rep:60, morale:60, fatigue:20, bac:0, ff:1, modal:false, binoc:false, watch:null, enc:null, phase:'free', party:null, anc:null, berth:null, drag:null, drill:null, carry:false, tray:false, seated:false, rev:null, emg:null, black:false, coffee:false, bnwas:null, fogTarget:1, fogK:1, nextEv:0, quests:newQuests(), log:[], done:{}, PORT:null, missionDone:false, flags:{}, meals:{}, comboBonus:0, revN:{}});
+  Object.assign(G, {rep:60, morale:60, fatigue:20, bac:0, ff:1, modal:false, binoc:false, watch:null, enc:null, phase:'free', party:null, anc:null, berth:null, drag:null, drill:null, carry:false, tray:false, seated:false, rev:null, emg:null, black:false, coffee:false, bnwas:null, fogTarget:1, fogK:1, nextEv:0, quests:newQuests(), log:[], done:{}, PORT:null, missionDone:false, flags:{}, meals:{}, comboBonus:0, revN:{}, dayEmg:null});
   player.mesh.userData.box.visible=false; for (const n of Object.values(NPC)){ n.snapNext=true; n.area='off'; }
   for (const f of HOOK.reset) f();
   Object.assign(ship, {mode:'AUTO', helm:0, pos:new THREE.Vector3(), heading:45, set:45, speed:14, tele:6, rot:0, rudder:0, anchored:false, auto:null});
@@ -4731,6 +4733,101 @@ const FX = (() => {
   return api;
 })();
 /* ---------- [/모듈 F] ---------- */
+
+/* ---------- [모듈 G] 오후 선택 업무: 기상도 판독 · 입항 서류(FAL) ---------- */
+const OPT = { docs:null, wx:null };
+const COMPASS8 = ['북','북동','동','남동','남','남서','서','북서'];
+const c8 = deg => COMPASS8[Math.round(norm360(deg)/45)%8];
+const optFree = () => !(G.watch?.relieved && !G.watch.handed && !G.watch.cancelled) && G.phase==='free' && !G.emg;
+// 소품: 선교 후부 서류함, 좌현 콘솔 위 기상 팩스
+{ const cab=box(1.1,1.0,0.45,M.grey,2.6,BYE+0.5,-46.25); const top=box(0.36,0.22,0.3,M.bed,2.35,BYE+1.11,-46.25); const t2=box(0.36,0.16,0.3,M.red,2.8,BYE+1.08,-46.25);
+  const fx=box(0.55,0.22,0.42,M.white,-4.7,BYE+1.16,-39.2); const paper=box(0.36,0.01,0.3,M.sheet,-4.7,BYE+1.28,-39.45); paper.rotation.x=-0.3; OPT.paper=paper; }
+INTER.push(
+  {id:'gDocs', area:'bridge', x:2.6, s:-45.6, r:1.3, cond:()=>OPT.docs==='open', label:()=>'입항 서류 준비 (서류함)', act:()=>openDocs()},
+  {id:'gWx', area:'bridge', x:-4.7, s:-40.4, r:1.2, cond:()=>OPT.wx==='open', label:()=>'기상 팩스 판독', act:()=>openWx()},
+);
+EVENTS.push(
+  {id:'gDocsCall', g:'life', t:at(1,13,20), fn:()=>{ if (OPT.docs || G.t>at(1,17,0)) return; OPT.docs='open'; say('선장 박','(무전) 3항사, 내일 입항이다. 시간 나면 입항 서류 좀 챙겨. 선교 뒤 서류함에 양식 있다. 화물은 옥수수 벌크, 여객은 없다.', 6); sfx.beep(); }},
+  {id:'gWxCall', g:'life', t:at(1,14,10), fn:()=>{ if (OPT.wx || G.t>at(1,17,0)) return; OPT.wx='open'; say('2항사 이','(무전) 3항사, 기상 팩스 들어왔어. 좌현 콘솔 프린터에 있으니까 판독해서 선장님께 보고 좀 해 줘.', 6); sfx.beep(); }},
+);
+HOOK.objective.push(()=>{
+  if (!optFree() || G.rev || G.t>at(1,18,0)) return null;
+  if (Object.values(G.quests).some(q=>q.state==='active')) return null;
+  if (Object.values(NPC).some(n=>!HIDDEN(n.area) && questOffer(n.id))) return null;
+  if (OPT.docs==='open') return {t:'(선택) 입항 서류 준비', s:'선장 부탁 · 선교 후부 서류함', m:{area:'bridge',x:2.6,s:-45.6}};
+  if (OPT.wx==='open') return {t:'(선택) 기상 팩스 판독 → 선장 보고', s:'2항사 부탁 · 선교 좌현 콘솔', m:{area:'bridge',x:-4.7,s:-40.4}};
+  return null;
+});
+HOOK.reset.push(()=>{ OPT.docs=null; OPT.wx=null; });
+
+/* 입항 서류: FAL 양식 고르기 */
+const FAL = [
+  {n:'일반 신고서 (General Declaration · FAL 1)', need:1},
+  {n:'화물 신고서 (Cargo Declaration · FAL 2)', need:1},
+  {n:'선용품 신고서 (Ship\'s Stores Declaration · FAL 3)', need:1},
+  {n:'선원 휴대품 신고서 (Crew\'s Effects Declaration · FAL 4)', need:1},
+  {n:'선원 명부 (Crew List · FAL 5)', need:1},
+  {n:'해상 건강 신고서 (Maritime Declaration of Health)', need:1},
+  {n:'여객 명부 (Passenger List · FAL 6)', need:0, why:'여객이 없으니 필요 없다'},
+  {n:'위험물 명세서 (Dangerous Goods Manifest · FAL 7)', need:0, why:'옥수수 벌크는 위험물이 아니다'},
+  {n:'선원 급여 명세서', need:0, why:'세관·검역·출입국에 내는 서류가 아니다'},
+];
+function openDocs(){
+  const el=$('mg'); const pick=FAL.map(()=>false); const ord=FAL.map((_,i)=>i).sort(()=>Math.random()-0.5);
+  const render=()=>{ el.innerHTML=`<div class="ph"><b>입항 서류 준비</b><span>목포신항 · 화물 옥수수 벌크 · 여객 없음</span><button data-x>닫기</button></div>
+    <p class="hint">입항 때 관공서(세관·출입국·검역)에 낼 서류를 모두 고르세요. 필요 없는 서류를 넣으면 감점이에요.</p>
+    <div class="gList">${ord.map(i=>{ const f=FAL[i]; return `<button class="gItem${pick[i]?' on':''}" data-i="${i}">${pick[i]?'☑':'☐'} ${f.n}</button>`; }).join('')}</div>
+    <div class="mgbtns"><button class="pri" id="gSub">선장에게 제출</button></div>`;
+    el.querySelector('[data-x]').onclick=()=>closePanel();
+    el.querySelectorAll('.gItem').forEach(b=>b.onclick=()=>{ pick[+b.dataset.i]=!pick[+b.dataset.i]; render(); });
+    el.querySelector('#gSub').onclick=submit; };
+  const submit=()=>{ if (OPT.docs==='done') return;
+    const miss=FAL.filter((f,i)=>f.need && !pick[i]), extra=FAL.filter((f,i)=>!f.need && pick[i]);
+    OPT.docs='done'; closePanel();
+    if (!miss.length && !extra.length){ addRep(6,'입항 서류(FAL) 완벽 준비'); say('선장 박','깔끔하다. 대리점에 바로 보내자. 서류 늦으면 배가 못 들어가.'); }
+    else { addRep(miss.length+extra.length<=2?2:-2,'입항 서류 보완 필요'); say('선장 박', (miss.length?'빠진 거: '+miss.map(f=>f.n.split(' (')[0]).join(', ')+'. ':'')+(extra.length?'필요 없는 거: '+extra.map(f=>f.n.split(' (')[0]+' — '+f.why).join(', ')+'.':''), 7); }
+    banner('선택 업무 완료','입항 서류 준비',2);
+  };
+  openPanel({name:'docs', el, open:render, onE(){ el.querySelector('#gSub')?.click(); }});
+}
+
+/* 기상 팩스: 바이스-발롯 법칙 · 등압선 간격 */
+function openWx(){
+  const el=$('mg'); const wf=Math.floor(Math.random()*8)*45; const lowB=norm360(wf+90); const st={step:0, ok:0};
+  const cands=[lowB, norm360(lowB+180), norm360(lowB-90)].map(c8);
+  const draw=(cv, reveal)=>{ const x=cv.getContext('2d'), W=cv.width, H=cv.height; x.fillStyle='#f4f1e6'; x.fillRect(0,0,W,H);
+    x.strokeStyle='#c9c3b0'; x.lineWidth=1; for (let i=1;i<6;i++){ x.beginPath(); x.moveTo(i*W/6,0); x.lineTo(i*W/6,H); x.stroke(); x.beginPath(); x.moveTo(0,i*H/6); x.lineTo(W,i*H/6); x.stroke(); }
+    const cx=W/2, cy=H/2; const b=lowB*D2R; const lx=cx+Math.sin(b)*W*0.3, ly=cy-Math.cos(b)*H*0.3;
+    if (reveal){ const ab=(lowB+90)*D2R, dA=[Math.sin(ab),-Math.cos(ab)]; x.strokeStyle='#1b2a3a'; x.lineWidth=1.6;
+      for (let k=0;k<6;k++){ x.beginPath(); for (let a=0;a<=72;a++){ const t=a/72*Math.PI*2, ux=Math.cos(t), uy=Math.sin(t); const sq=1-0.5*Math.max(0,ux*dA[0]+uy*dA[1]); const r=(16+k*20)*sq; x.lineTo(lx+ux*r*1.15, ly+uy*r); } x.stroke(); }
+      x.fillStyle='#c0392b'; x.font='900 26px sans-serif'; x.textAlign='center'; x.fillText('L',lx,ly+9); x.font='700 13px sans-serif'; x.fillText('984hPa',lx,ly+26);
+      const cl=(v,m,M)=>Math.max(m,Math.min(M,v)); const pA=[cl(lx+dA[0]*58,14,W-14), cl(ly+dA[1]*48,16,H-8)], pB=[cl(lx-dA[0]*110,14,W-14), cl(ly-dA[1]*92,16,H-8)];
+      x.fillStyle='#1d5fa8'; x.font='800 18px sans-serif'; x.fillText('A',pA[0],pA[1]); x.fillText('B',pB[0],pB[1]); st.AB=true; }
+    x.fillStyle='#1b2a3a'; x.beginPath(); x.arc(cx,cy,5,0,7); x.fill(); x.font='700 12px sans-serif'; x.textAlign='center'; x.fillText('본선',cx,cy+18);
+    const wb=wf*D2R; x.strokeStyle='#e67e22'; x.lineWidth=3; x.beginPath(); x.moveTo(cx+Math.sin(wb)*44, cy-Math.cos(wb)*44); x.lineTo(cx+Math.sin(wb)*10, cy-Math.cos(wb)*10); x.stroke();
+    x.fillStyle='#e67e22'; x.fillText('바람',cx+Math.sin(wb)*54, cy-Math.cos(wb)*54+4); x.fillStyle='#555'; x.fillText('N ↑',W-22,18); };
+  const Q=[
+    {q:`본선 관측: ${c8(wf)}풍, 풍력 6, 기압 1002hPa → 하강 중. 저기압 중심은 본선에서 대략 어느 쪽일까? (북반구)`, o:[...cands].sort(()=>Math.random()-0.5), a:c8(lowB), ex:`바이스-발롯 법칙: 북반구에서 바람을 등지고 서면 저기압은 왼쪽(약간 앞)에 있다. ${c8(wf)}풍이면 ${c8(lowB)}쪽.`},
+    {q:'팩스의 A, B 두 지점 중 바람이 더 강한 곳은?', o:['A (등압선 간격이 좁다)','B (등압선 간격이 넓다)','둘 다 같다'], a:'A (등압선 간격이 좁다)', ex:'등압선 간격이 좁을수록 기압경도력이 커서 바람이 강하다.'},
+    {q:'판독을 마쳤다. 다음으로 할 일은?', o:['선장에게 보고하고 항해일지 기상란에 기록','2항사에게만 말로 전한다','별일 없으니 그냥 둔다'], a:'선장에게 보고하고 항해일지 기상란에 기록', ex:'기상 정보는 선장 보고와 기록이 원칙이다. 항로·속력 조정의 근거가 된다.'},
+  ];
+  const render=()=>{ const q=Q[st.step];
+    el.innerHTML=`<div class="ph"><b>기상 팩스 판독</b><span>${st.step+1} / ${Q.length}</span><button data-x>닫기</button></div>
+      <canvas id="gWxC" width="420" height="260" style="width:100%;max-width:420px;border-radius:8px;display:block;margin:0 auto"></canvas>
+      <p style="margin:10px 0 4px">${q.q}</p><div class="mgbtns" id="gO"></div><p class="hint" id="gEx"></p>`;
+    el.querySelector('[data-x]').onclick=()=>closePanel(); draw(el.querySelector('#gWxC'), st.step>0);
+    const ob=el.querySelector('#gO');
+    for (const o of q.o){ const b=document.createElement('button'); b.textContent=o; b.onclick=()=>{ const right=o===q.a; if (right) st.ok++; el.querySelector('#gEx').innerHTML=(right?'<b style="color:#5dff9b">정답!</b> ':'<b style="color:#ff8a7a">아쉬워요.</b> ')+q.ex;
+      ob.innerHTML=''; const n=document.createElement('button'); n.className='pri'; n.textContent=st.step<Q.length-1?'다음':'판독 완료'; n.onclick=()=>{ if (st.step<Q.length-1){ st.step++; render(); } else finish(); }; ob.append(n); }; ob.append(b); } };
+  const finish=()=>{ if (OPT.wx==='done') return; OPT.wx='done'; closePanel(); OPT.paper.visible=false;
+    if (st.ok===3){ addRep(5,'기상도 판독·보고 정확'); say('선장 박',`(전화) 저기압이 ${c8(lowB)}쪽이라… 좋아, 내일 입항 전까지 계속 지켜봐. 잘 봤다.`); }
+    else addRep(st.ok>=2?2:-1,'기상도 판독 '+st.ok+'/3');
+    banner('선택 업무 완료','기상 팩스 판독',2); };
+  openPanel({name:'wx', el, open:render, onE(){ el.querySelector('#gO .pri')?.click(); }});
+}
+setTimeout(()=>{ if (window.__game) Object.assign(window.__game, {OPT, openDocs, openWx}); }, 0);
+/* ---------- [/모듈 G] ---------- */
+
 
 /* ============================ 메인 루프 ============================ */
 const tmpV=new THREE.Vector3(), tmpV2=new THREE.Vector3();
