@@ -134,6 +134,8 @@ body.emg::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:3;
 @keyframes emgp2{50%{background:#7a140e}}
 #autoff{font-family:var(--f-mono);font-size:12px;color:var(--sea)}
 @media (prefers-reduced-motion:reduce){.toast,#banner.show{animation:none}}
+/* [모듈 C] */
+#tbtns button#tGreet{background:rgba(70,198,207,.42);font-size:15px}
 </style>
 <!--HEAD-END-->
 </head>
@@ -1959,6 +1961,396 @@ const GLOSSARY = [['선교 (브릿지)','배를 운전하는 방'],['당직 (워
 /* ---------- [/모듈 B] ---------- */
 
 /* ---------- [모듈 C] 말풍선 대화 · 인사 ---------- */
+// 3D 말풍선(NPC 머리 위), say() 연동, 인사(G), NPC끼리 잡담, 선교 견시 보고.
+const COM = { rt:0, b:{}, conv:[], nextConv:3, greetGap:0, lastSub:null, pend:[], gd:{day:0,ids:{},n:0}, used:{}, lk:{next:25, gnext:0, tg:{}} };
+const RK = {capt:10, ce:9, co:8, so:7, pilot:7, te:6, bosun:5, cook:5, ab:4, abk:4, os:3, cadet:2};
+const SENIOR = ['capt','co','so','ce'];
+const NAME2ID = {}; for (const [id,d] of Object.entries(NPC_DEF)) NAME2ID[d.name]=id;
+const pickR = a => a[Math.floor(Math.random()*a.length)];
+
+/* --- 말풍선 스프라이트 (NPC당 1개, 글자가 바뀔 때만 다시 그림) --- */
+const BW=768, BH=224, BFONT='700 38px "Noto Sans KR",sans-serif';
+function wrapKo(text, max=18, maxLines=2){
+  const words=String(text).replace(/\s+/g,' ').trim().split(' '); const L=[]; let cur='';
+  for (let w of words){
+    while (w.length>max){ if (cur){ L.push(cur); cur=''; } L.push(w.slice(0,max)); w=w.slice(max); }
+    if (!cur) cur=w; else if (cur.length+1+w.length<=max) cur+=' '+w; else { L.push(cur); cur=w; }
+  }
+  if (cur) L.push(cur);
+  if (L.length>maxLines){ L.length=maxLines; L[maxLines-1]=L[maxLines-1].slice(0,max-1).replace(/\s+$/,'')+'…'; }
+  return L;
+}
+function makeBubble(){
+  const c=document.createElement('canvas'); c.width=BW; c.height=BH; const x=c.getContext('2d');
+  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace;
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t, depthTest:false, depthWrite:false, transparent:true, opacity:0}));
+  s.center.set(0.5,0); s.renderOrder=26; s.visible=false;
+  s.userData={c,x,t,key:'',frac:1,lines:1};
+  return s;
+}
+function drawBubble(s, text, tone, ml=2){
+  const u=s.userData, key=text+'|'+tone+ml; if (u.key===key) return; u.key=key;
+  const x=u.x; x.clearRect(0,0,BW,BH);
+  const radio = tone==='radio';
+  const lines = radio ? [text] : wrapKo(text, 18, ml);
+  x.font = radio ? '700 32px "Noto Sans KR",sans-serif' : BFONT;
+  const mw=Math.max(...lines.map(l=>x.measureText(l).width));
+  const bw=Math.min(BW-12, Math.max(radio?150:110, mw+(radio?44:58))), lh=radio?40:48, bh=lines.length*lh+(radio?22:30);
+  const x0=(BW-bw)/2, y0=BH-26-bh;
+  const fill = {player:'#fff3c4', radio:'#dfe7ee', report:'#ffffff'}[tone] || '#ffffff';
+  x.fillStyle=fill; x.strokeStyle= tone==='report' ? '#2a8fd6' : 'rgba(20,30,40,.55)'; x.lineWidth= tone==='report'?6:4;
+  x.beginPath(); x.roundRect(x0,y0,bw,bh,radio?bh/2:26);
+  x.moveTo(BW/2-17,y0+bh-1); x.lineTo(BW/2-3,BH-3); x.lineTo(BW/2+15,y0+bh-1);
+  x.fill(); x.stroke();
+  x.fillStyle=fill; x.fillRect(BW/2-15,y0+bh-6,28,7); // 꼬리 이음새 지우기
+  x.fillStyle=radio?'#3a4a58':'#1b2530'; x.textAlign='center'; x.textBaseline='middle';
+  lines.forEach((l,i)=>x.fillText(l, BW/2, y0+(radio?11:15)+lh*(i+0.5)+1));
+  u.frac=bw/BW; u.hfrac=(bh+26)/BH; u.t.needsUpdate=true;
+}
+function bubbleSprite(id){
+  let b=COM.b[id]; if (b) return b;
+  const s=makeBubble(); const holder = id==='player' ? player.mesh : NPC[id]?.mesh; if (!holder) return null;
+  s.position.y = id==='player' ? 2.15 : 2.62; holder.add(s);
+  b=COM.b[id]={id, s, life:0, age:0, text:'', tone:'', prio:0}; return b;
+}
+// 공개 API: 다른 모듈에서도 사용 — bubble('ab','우현 견시 이상 없습니다', 3)
+function bubble(npcId, text, sec, opt={}){
+  if (!text || (npcId!=='player' && !NPC[npcId])) return false;
+  const b=bubbleSprite(npcId); if (!b) return false;
+  const tone=opt.tone||''; const dur = sec ?? clamp(1.6+String(text).length*0.09, 2.4, 6);
+  if (b.life>0 && b.prio>(opt.prio||0) && b.text!==text) return false;
+  const again = b.life>0.3 && b.text===text;
+  drawBubble(b.s, text, tone, opt.lines||2); b.text=text; b.tone=tone; b.prio=opt.prio||0; b.life=dur; b.max=dur; if (!again) b.age=0;
+  return true;
+}
+function bubbleVisible(id){
+  if (id==='player') return player.mesh.visible;
+  const n=NPC[id]; return n.mesh.visible && n.area===player.area && Math.hypot(n.x-player.x,n.s-player.s)<14;
+}
+const _bv=new THREE.Vector3();
+function tickBubbles(dt){
+  for (const b of Object.values(COM.b)) if (b.life>0 && !G.paused){ b.life-=dt; b.age+=dt; }
+}
+// 렌더 직전(카메라·배 위치 확정 후)에 크기·겹침을 계산한다
+function layoutBubbles(cam){
+  const vis=[]; const vh1=2*Math.tan(cam.fov*D2R/2); const asp=cam.aspect; const indoor=AREAS[player.area].indoor;
+  for (const b of Object.values(COM.b)){
+    const s=b.s;
+    if (b.life<=0 || !bubbleVisible(b.id)){ s.visible=false; continue; }
+    s.position.y = b.id==='player' ? 2.15 : 2.62; s.updateMatrixWorld();
+    s.getWorldPosition(_bv); const d=Math.max(0.5,_bv.distanceTo(cam.position));
+    const k=Math.min(1, asp/1.25)*(indoor ? 0.4*clamp(0.72+d*0.06,0.8,1.08) : 0.4*clamp(1.12-d*0.014,0.85,1.1));
+    const W=vh1*d*k; const tp=Math.min(1,b.age/0.24)-1, pop = 1+2.7*tp*tp*tp+1.7*tp*tp;
+    s.scale.set(Math.max(0.01,W*pop), Math.max(0.01,W*BH/BW*pop), 1);
+    s.material.opacity = Math.min(1, b.life/0.35, b.age/0.12+0.2);
+    s.visible=true; vis.push({b, d, W});
+  }
+  // 화면 위로 잘리면 아래로 당긴다
+  for (const v of vis){ const s=v.b.s; s.getWorldPosition(_bv); _bv.project(cam); const hN=v.W*BH/BW*s.userData.hfrac/(vh1*v.d)*2; const over=_bv.y+hN-0.9;
+    if (over>0 && _bv.z<1){ s.position.y -= Math.min(1.2, over/2*vh1*v.d); s.updateMatrixWorld(); } }
+  // 겹치는 말풍선은 위로 쌓기 (화면 공간에서 대략 판정)
+  if (vis.length>1){
+    vis.sort((a,c)=>c.b.age-a.b.age);
+    const placed=[];
+    for (const v of vis){
+      v.b.s.getWorldPosition(_bv); _bv.project(cam); let ny=_bv.y; const nx=_bv.x;
+      const wN=v.W*v.b.s.userData.frac/(vh1*v.d*asp)*2, hN=v.W*BH/BW*v.b.s.userData.hfrac/(vh1*v.d)*2;
+      for (let pass=0; pass<3; pass++){ let hit=false;
+        for (const p of placed){ if (Math.abs(nx-p.x)<(wN+p.w)/2*0.92 && ny<p.y+p.h && ny+hN>p.y){ const lift=(p.y+p.h-ny); v.b.s.position.y += lift/2*vh1*v.d*1.02; ny+=lift; hit=true; } }
+        if (!hit) break; }
+      v.b.s.updateMatrixWorld();
+      placed.push({x:nx, y:ny, w:wN, h:hN});
+    }
+  }
+}
+{ const prev=scene.onBeforeRender; scene.onBeforeRender=function(r,sc,cam,rt){ prev?.call(this,r,sc,cam,rt); if (cam===camera) layoutBubbles(cam); }; }
+
+/* --- say()/ask() 자막과 연동: 자막에 뜨는 순간 해당 NPC 머리 위에도 말풍선 --- */
+function onSubLine(sc){
+  const who=String(sc.who||''); let id=NAME2ID[who]; if (!id) for (const nm in NAME2ID) if (who.startsWith(nm)) { id=NAME2ID[nm]; break; }
+  if (!id) return;
+  const txt=String(sc.text||'');
+  if (/^\((무전|전화|VHF)\)/.test(txt)){ if (bubbleVisible(id)) bubble(id, txt.startsWith('(전화)')?'📞 통화 중…':'📻 무전 중…', 2.4, {tone:'radio', prio:2}); return; }
+  for (const c of [...COM.conv]) if (c.ps.some(p=>p.id===id)) endConv(c);
+  let t2=txt.replace(/^\([^)]*\)\s*/,''); const t3=t2.replace(/^(3항사님|항사님|3항사|선장님|1항사님|2항사님|갑판장님)[,!]\s*/,''); if (t3.length>=8) t2=t3;
+  bubble(id, t2, sc.ask ? 6 : clamp(sc.dur||3, 2.4, 7), {prio:2, lines:3});
+}
+
+/* --- 얼굴 돌리기: n.face는 건드리지 않고 메시 회전에 오프셋만 준다 --- */
+function faceTo(n, x, s, until){ const cm=cst(n); cm.lx=x; cm.ls=s; cm.lu=until; }
+function cst(n){ return n._com || (n._com={left:true, gt:-1e9, off:0, ign:0, cd:0, await:0}); }
+function applyFacing(dt){
+  for (const n of Object.values(NPC)){
+    const cm=n._com; if (!cm || !n.mesh.visible) continue;
+    let tgt=0;
+    if (cm.lu>COM.rt && n.v===0){
+      const want=Math.atan2(cm.lx-n.x, cm.ls-n.s)/D2R; const act=n.goal?.act;
+      const lim = (act==='sit'||act==='eat'||act==='work'||act==='serve') ? 55 : 180;
+      tgt=clamp(adiff(want, n.face), -lim, lim);
+    }
+    cm.off += clamp(tgt-cm.off, -240*dt, 240*dt);
+    if (Math.abs(cm.off)>0.5) n.mesh.rotation.y = -(n.face+cm.off)*D2R;
+  }
+}
+
+/* --- 인사 --- */
+const GREET = {
+  capt:{g:['어, 3항사. 수고한다.','3항사, 바다 좀 봤나? 오늘 바다 좋다.','그래, 3항사. 별일 없지?'], m:['좋은 아침. 잘 잤나?','3항사, 아침은 먹었어?'], n:['늦게까지 고생이 많네.','밤바다는 조용할 때가 제일 무섭다. 잘 봐.'], meal:['많이 먹어. 당직 서려면 든든해야지.'], watch:['별일 없지? 계속 수고해.'], tired:['얼굴이 반쪽이네. 쉴 때 쉬어.'], party:['왔어? 앉아, 앉아!']},
+  co:{g:['어, 3항사. 잘 잤어?','당직 잘 서.','3항사, 모르는 거 있으면 바로 물어봐.'], m:['어, 3항사. 잘 잤어?'], n:['아직 안 자? 내일도 일찍이다.'], meal:['밥 먹고 해. 일은 도망 안 간다.'], watch:['당직 잘 서. 이상하면 바로 보고하고.'], tired:['피곤해 보인다. 틈날 때 눈 좀 붙여.']},
+  so:{g:['어, 3항사. 커피 한잔할래?','오, 3항사. 해도 수정할 거 생기면 말해.'], m:['어… 3항사. 나 방금 일어났다.'], n:['난 00시 당직이라 좀 자야겠다. 수고해.'], meal:['오늘 반찬 괜찮더라. 많이 먹어.'], watch:['당직 할 만해?']},
+  ce:{g:['어이, 항해사 양반. 배 잘 몰고 있나?','기관은 쌩쌩하다. 걱정 마.'], m:['좋은 아침! 오늘도 엔진 소리 좋다.'], n:['늦었네. 기관은 이상 없다. 들어가 쉬어.'], meal:['밥 먹을 땐 일 얘기 하지 말자고.'], party:['3항사, 여기 와서 고기 좀 먹어!']},
+  cook:{g:['밥은 먹고 다니나?','배고프면 주방 와. 라면 끓여 줄게.'], m:['일찍 일어났네! 국 데워 놨다.'], n:['야식? 라면 하나 끓여 줄까?'], meal:['많이 퍼 가! 오늘 반찬 잘 됐어.'], party:['고기 계속 나온다! 많이 먹어!']},
+  te:{g:['3항사님, 수고 많으십니다.','어, 3항사님. 기관실은 오늘도 찜통이에요.'], m:['좋은 아침입니다. 밤새 발전기랑 씨름했네요.'], n:['3항사님도 당직이세요? 고생 많으십니다.'], meal:['식사 맛있게 하세요!']},
+  bosun:{g:['안녕하십니까, 3항사님!','수고하십니다, 항사님!'], m:['좋은 아침입니다, 항사님!'], e:['저녁 드셨습니까, 항사님?'], n:['항사님, 늦게까지 고생 많으십니다.'], meal:['식사 맛있게 하십시오!'], work:['오늘 녹 좀 시원하게 벗겨 냈습니다!']},
+  ab:{g:['안녕하십니까, 3항사님!','항사님, 수고하십니다!'], m:['좋은 아침입니다, 항사님!'], e:['저녁 드셨습니까, 항사님?'], n:['항사님, 야간 당직 고생 많으십니다.'], meal:['식사 맛있게 하십시오!'], watch:['오셨습니까, 항사님. 견시 이상 없습니다!']},
+  abk:{g:['안녕하십니까, 3항사님!','수고하십니다, 항사님!'], m:['좋은 아침입니다!'], e:['저녁 드셨습니까?'], n:['항사님, 늦게까지 고생 많으십니다.'], meal:['식사 맛있게 하십시오!'], work:['계류줄 정비 중입니다. 발밑 조심하십시오!']},
+  os:{g:['아, 안녕하십니까!','수고하십니다, 항사님!'], m:['좋은 아침입니다!'], e:['저녁 드셨습니까?'], n:['안녕하십니까… 아직 안 주무십니까?'], meal:['맛있게 드십시오, 항사님!'], work:['항사님, 페인트 안 묻게 조심하십시오!']},
+  cadet:{g:['안녕하십니까! 실습생 윤입니다!','항사님, 오늘도 많이 배우겠습니다!'], m:['좋은 아침입니다, 항사님!'], e:['항사님, 저녁 드셨습니까?'], n:['항사님, 야간 당직 따라가도 되겠습니까?'], meal:['식사 맛있게 하십시오!'], watch:['항사님, 견시 위치 들어가겠습니다!']},
+  pilot:{g:['안녕하세요. 수고 많습니다.']},
+};
+const REPLY = { sr:['그래, 수고해.','오냐. 밥은 먹었고?','어, 그래. 들어가.','응, 3항사도 수고.'], cook:['그래그래, 밥 많이 먹어!','오냐, 수고해!'], te:['네, 3항사님도 수고하세요!','아, 네! 수고하세요.'],
+  crew:['네, 항사님도 수고하십시오!','아이고, 감사합니다!','넵! 수고하십시오!'], cadet:['네! 감사합니다, 항사님!','안녕하십니까! 수고하십시오!'], pilot:['네, 반갑습니다.'] };
+const ACK = { sr:['그래.','오냐, 수고해.'], crew:['넵!','네, 들어가십시오!'] };
+function grp(id){ return SENIOR.includes(id)?'sr': id==='cook'?'cook': id==='te'?'te': id==='cadet'?'cadet': id==='pilot'?'pilot':'crew'; }
+function greetCtx(n){
+  const h=hourOf(G.t), c=[];
+  if (G.phase==='party') c.push('party');
+  if (G.watch?.relieved && !G.watch.handed && player.area==='bridge') c.push('watch');
+  if (mealNow() && player.area==='mess') c.push('meal');
+  if (G.fatigue>72) c.push('tired');
+  if (n.goal?.act==='work' && player.area==='deck') c.push('work');
+  if (h>=21||h<4.5) c.push('n'); else if (h>=5&&h<9.5) c.push('m'); else if (h>=17.5&&h<21) c.push('e');
+  return c;
+}
+function greetLine(n){
+  const P=GREET[n.id]||GREET.pilot; const sp=[]; for (const k of greetCtx(n)) if (P[k]) sp.push(...P[k]);
+  return (sp.length && Math.random()<0.75) ? pickR(sp) : pickR(P.g);
+}
+function greetBlocked(){ return G.modal || G.paused || G.emg || (G.enc && player.area==='bridge') || G.binoc || ['drill','anchoring','berthing'].includes(G.phase) || G.panel; }
+function inConv(n){ return COM.conv.some(c=>c.ps.includes(n)); }
+function greetTick(){
+  for (const n of Object.values(NPC)){
+    const cm=cst(n);
+    const same = n.mesh.visible && n.area===player.area; const d = same ? Math.hypot(n.x-player.x,n.s-player.s) : 99;
+    if (d>5.5) cm.left=true;
+    if (cm.await && COM.rt>cm.await){ cm.await=0; if (++cm.ign>=3){ cm.ign=0; const j={capt:'3항사, 내가 인사했는데… 바다만 보이나? 허허.', co:'요즘 3항사가 바쁜가 봐. 인사도 안 받고. 하하.'}[n.id]; if (j && d<9) bubble(n.id, j, 4); } }
+    if (d<2.5 && cm.left && G.t-cm.gt>1800 && COM.rt>COM.greetGap && !greetBlocked() && !inConv(n) && !(subCur && subCur.who===n.name) && n.id!=='pilot'){
+      cm.left=false; cm.gt=G.t; COM.greetGap=COM.rt+2.5;
+      bubble(n.id, greetLine(n)); faceTo(n, player.x, player.s, COM.rt+3);
+      if (n.id==='capt'||n.id==='co') cm.await=COM.rt+9;
+      tip('greet');
+    }
+  }
+}
+function playerGreet(){
+  if (!G.mode || G.paused || G.modal || G.panel) return;
+  let best=null, bd=3.2;
+  for (const n of Object.values(NPC)){ if (!n.mesh.visible || n.area!==player.area) continue; const d=Math.hypot(n.x-player.x,n.s-player.s); if (d<bd){ bd=d; best=n; } }
+  if (!best){ toast('가까이에 인사할 사람이 없습니다'); return; }
+  const n=best, cm=cst(n), g=grp(n.id), h=hourOf(G.t), up = g==='sr'||g==='cook'||g==='pilot';
+  let line = up ? pickR(['안녕하십니까!','수고하십니다!']) : pickR(['수고하십니다!','안녕하세요!','고생 많으십니다!']);
+  if (h>=5&&h<9.5) line='좋은 아침입니다!'; else if (mealNow() && player.area==='mess' && Math.random()<0.6) line = up?'맛있게 드십시오!':'식사 맛있게 하세요!'; else if ((h>=21||h<4.5) && up) line='수고하십니다!';
+  if (player.mesh.visible) bubble('player', line, 2.2, {tone:'player'}); else say('나 (3항사)', line, 1.6);
+  player.face=norm360(Math.atan2(n.x-player.x, n.s-player.s)/D2R);
+  const acked = cm.await && COM.rt<=cm.await; cm.await=0; if (acked) cm.ign=0;
+  cm.gt=G.t; cm.left=false;
+  const reply = acked ? pickR(ACK[g==='sr'||g==='cook'?'sr':'crew']) : pickR(REPLY[g]);
+  COM.pend.push({at:COM.rt+0.9, fn:()=>{ if (bubbleVisible(n.id)){ bubble(n.id, reply); faceTo(n, player.x, player.s, COM.rt+3); } }});
+  const day=dayOf(G.t); if (COM.gd.day!==day) COM.gd={day, ids:{}, n:0};
+  if (!COM.gd.ids[n.id]){ COM.gd.ids[n.id]=1; if (COM.gd.n<4){ COM.gd.n++; addMor(1,'인사 — '+n.name); } }
+}
+addEventListener('keydown', e=>{
+  if (e.key.toLowerCase()!=='g' || e.repeat || e.ctrlKey || e.metaKey) return;
+  if (!$('intro').classList.contains('hidden') || !$('title').classList.contains('hidden') || !$('ending').classList.contains('hidden') || tipOpen) return;
+  if (document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+  playerGreet();
+});
+{ const b=document.createElement('button'); b.id='tGreet'; b.textContent='인사'; b.addEventListener('pointerdown', e=>{ e.preventDefault(); if (!tipOpen) playerGreet(); }); $('tbtns')?.append(b);
+  const k=document.querySelector('.keys'); if (k) k.innerHTML=k.innerHTML.replace('B 쌍안경','B 쌍안경 · G 인사'); }
+Object.assign(TIPS_TXT, { greet:['인사','배에서는 마주치면 서로 인사해요. 사람에게 다가가 <b>G</b>(터치: <b>인사</b> 버튼)를 누르면 먼저 인사할 수 있어요. 사람마다 하루 첫 인사는 사기가 조금 올라요.'] });
+
+/* --- NPC끼리 대화 --- */
+const GRP = { ANY:Object.keys(RK).filter(i=>i!=='pilot'), SR:['capt','co','ce'], OF:['capt','co','so','ce'], ENG:['ce','te'], CR:['bosun','ab','abk','os'], RT:['bosun','ab','abk','os','cook'],
+  LO:['ab','abk','os','cadet'], DK:['co','so','bosun','ab','abk','os','cadet'], NC:['co','so','ce','te','bosun','ab','abk','os','cadet'] };
+const inRole = (id, r) => r.split('|').some(t => GRP[t] ? GRP[t].includes(id) : t===id);
+const HON = {capt:'선장님', co:'1항사님', so:'2항사님', ce:'기관장님', te:'3기사님', bosun:'갑판장님', cook:'조리장님', ab:'정 조타수님', abk:'김 조타수님', os:'유 갑판원', cadet:'실습생', pilot:'도선사님'};
+const PLN = {capt:'선장님', co:'1항사', so:'2항사', ce:'기관장', te:'서 기사', bosun:'갑판장', cook:'조리장', ab:'정 조타수', abk:'김 조타수', os:'막내', cadet:'실습생', pilot:'도선사님'};
+const addr = (from,to) => (RK[to]>RK[from] || to==='cook') ? HON[to] : PLN[to];
+// [ctx, 역할 'A,B[,C]', 대사('|'로 구분, 'A '/'B '/'C ' 접두), 옵션]
+const CONV_SRC = [
+  // 식사 시간 (식당)
+  ['meal','NC,NC','A 오늘 제육 간이 딱 맞네.|B 조리장님 손맛은 진짜 인정입니다.|A 육지 가면 이 맛 그리울 거다.',{h:[11.3,12.9]}],
+  ['meal','CR,CR|cadet','A {B}, 고향이 어디라 했지?|B 여수입니다. 돌산 쪽이요.|A 아, 갓김치 동네구만.|B 네, 휴가 가면 한 통 가져오겠습니다.'],
+  ['meal','NC,NC','A 어제 와이파이 잡혀서 애들 얼굴 봤다.|B 좋으셨겠습니다. 막내 많이 컸죠?|A 벌써 걷더라. 아빠는 화면 속 사람인 줄 알아.|B …다음 휴가 땐 꼭 안아 주십시오.'],
+  ['meal','NC,NC|te','A 이번 항차 끝나면 휴가지?|B 네, 하선하면 제주도 가려고요.|A 배에서 내려서 또 배 타냐?|B 이번엔 비행기 탑니다. 하하.'],
+  ['meal','capt,ce','A 기관장, 연료 소모량 괜찮나?|B 하루 32톤 정도입니다. 계획대로 갑니다.|A 날씨 좋을 때 아껴 둬야지.'],
+  ['meal','capt,co','A 1항사, 도착 흘수 계산 끝났나?|B 네, 밸러스트 계획까지 뽑아 놨습니다.|A 밥 먹고 같이 한번 보자.'],
+  ['meal','co,bosun','A 갑판장, 오후 작업 뭐 하지?|B 우현 쪽 페인트 마무리하겠습니다.|A 녹 제대로 털고 칠해. 바람 세면 하지 말고.|B 네, 알겠습니다.'],
+  ['meal','ce,te','A 서 기사, 2번 발전기 배기온도 봤어?|B 네, 3번 실린더가 조금 높습니다.|A 밥 먹고 인젝터 점검하자.|B 예, 공구 챙겨 두겠습니다.'],
+  ['meal','SR|bosun,cadet','A 실습생, 밥은 잘 먹나? 배멀미는?|B 이제 괜찮습니다! 첫 주는 정말 힘들었습니다.|A 다 그렇게 배 타는 거다. 많이 먹어.'],
+  ['meal','ab|abk|bosun,cadet','A 실습생, 많이 먹어둬. 오후에 계류줄 사려야 돼.|B 네! 사리는 방향이 아직 헷갈립니다.|A 시계 방향. 꼬이면 손 다친다.'],
+  ['meal','NC,NC','A 우리 배 와이파이는 언제 빨라지냐.|B 육지 보일 때쯤이요.|A 그럼 이번 항차는 글렀네.'],
+  ['meal','NC,NC','A 김치 좀 이쪽으로 줘 봐.|B 여기 있습니다. 오늘 김치 잘 익었네요.|A 조리장님이 직접 담그신 거래.'],
+  ['meal','NC,NC','A 내일부터 너울 좀 들어온다더라.|B 그럼 식탁에 미끄럼 방지 매트 깔아야겠네요.|A 국은 반만 떠라. 다 쏟는다.'],
+  ['meal','NC,NC,NC','A 저번 정박 때 낚시 누가 제일 큰 거 잡았냐?|B 그거 아마… 저기 있네요.|C 접니다! 50센티 넘었습니다!|A 사진은 있고?|C …폰을 바다에 빠뜨렸습니다.'],
+  ['meal','cook,NC','A 많이 떠 가. 오늘 고기 넉넉하다.|B 감사합니다! 국이 시원하네요.|A 남기지만 마라.',{free:1}],
+  // 식당 휴식 · TV
+  ['tv','NC,NC','A 오늘 축구 몇 시냐?|B 위성 신호 잡히면 9시요.|A 신호 끊기면 또 하이라이트로 봐야겠네.'],
+  ['tv','NC,NC','A 이거 지난주에 본 드라마 아니야?|B 선내 하드에 있는 거 다 봤습니다. 세 번째입니다.|A 그래도 재밌네.'],
+  ['tv','NC,NC','A 회식 때 노래 시키면 뭐 부를 거야?|B 저는 민요 한 자락 하겠습니다. 뱃노래로.|A 오, 분위기 띄우겠네.'],
+  ['rest','NC,NC','A 오늘 저녁 회식이라며?|B 삼겹살 굽는답니다. 조리장님이 벌써 고기 재워 놨어요.|A 당직 있는 사람은 콜라다.',{day1:1}],
+  ['rest','ce|capt,so','A 2항사, 진급 시험 준비하나?|B 네, 1항사 면허 공부 중입니다.|A 모르는 거 있으면 물어봐. 다 해 본 거다.'],
+  ['mess','NC,NC','A 다음 항구에서 부식 들어온대.|B 라면 많이 실었으면 좋겠네요.|A 조리장님한테 미리 말해 둬.'],
+  ['mess','NC,cadet','A 실습생, 해기사 공부는 잘 돼?|B 충돌예방규칙이 제일 어렵습니다.|A 외우지 말고 그림으로 그려 봐. 그게 빠르다.'],
+  ['party','NC,NC','A 자, 한 잔 받아.|B 저 이따 당직이라 콜라로 받겠습니다.|A 그래, 그게 맞다. 건배!'],
+  ['party','capt|ce,NC','A 다들 이번 항차 고생 많았다.|B 선장님 덕분입니다!|A 내일 접안까지 마무리 잘하자.'],
+  ['party','NC,NC','A 고기 다 탄다, 뒤집어!|B 아, 넵! …이건 제가 먹겠습니다.'],
+  // 갑판 작업
+  ['work','bosun,os|cadet|ab|abk','A {B}, 치핑할 때 고글 꼭 써. 눈 다친다.|B 네, 갑판장님!|A 녹 다 털면 프라이머부터. 순서 잊지 말고.'],
+  ['work','CR,CR','A 페인트 두 번 칠해야 되나?|B 지난번 칠한 데라 한 번이면 될 것 같습니다.|A 해풍 맞으면 금방 벗겨진다. 두 번 해.'],
+  ['work','bosun|co,ab|abk|os','A 계류줄 마모된 데 테이프 감아 놨나?|B 네, 그런데 선미 2번 줄은 교체해야겠습니다.|A 알았다. 예비 줄 꺼내 놔.'],
+  ['work','co,bosun','A 갑판장, 해치 고무 패킹 상태 봤어?|B 3번 해치 쪽이 좀 딱딱해졌습니다.|A 다음 항차 때 교체 신청하자.'],
+  ['work','DK,DK','A 오늘 갑판 뜨겁다. 물 자주 마셔.|B 네, 장갑 안에 땀이 흥건합니다.'],
+  ['work','bosun,CR','A 이 구역만 끝내고 쉬자.|B 갑판장님, 커피 타 오겠습니다.|A 설탕 두 개.'],
+  ['work','bosun|ab|abk,cadet','A 실습생, 그 매듭으론 금방 풀린다.|B 보울라인으로 다시 묶겠습니다!|A 그래. 눈 감고도 묶을 때까지 연습해.'],
+  ['deck','DK,DK','A 바람 방향 바뀌었다. 페인트 통 뚜껑 닫아.|B 네! 비 오려나 봅니다.'],
+  ['deck','capt|co,CR|cadet','A 수고들 한다. 안전모 턱끈 매고.|B 예, 알겠습니다!'],
+  ['deck','co,CR','A 통풍기 덮개 열려 있던데, 누가 열었어?|B 화물창 환기 때문에 아침에 열었습니다.|A 비 오기 전에 꼭 닫아 둬.'],
+  ['deck','NC,NC','A 돌고래 또 안 나오나.|B 어제 유 갑판원이 봤다던데요.|A 그거 비닐봉지였다며.'],
+  // 선교 당직
+  ['watch','ab|abk,cadet','A 실습생, 견시는 수평선을 천천히 나눠서 훑는 거야.|B 좌에서 우로, 구역 나눠서 보면 됩니까?|A 그래. 쌍안경은 뭐가 보일 때 쓰고.'],
+  ['watch','ab|abk,cadet','A 저기 우현 멀리 깜빡이는 거 보이지?|B 네! 등대입니까?|A 섬광 주기 세어 봐. 해도에서 찾을 수 있다.'],
+  ['watch','capt,ab|abk','A {B}, 졸리면 바로 말해.|B 괜찮습니다, 선장님. 커피 마셨습니다.|A 그래도 교대로 바람 좀 쐬고 와.'],
+  ['watch','capt,cadet','A 실습생, 지금 본선 침로는?|B {hdg}도입니다!|A 그래. 이렇게 조용할 때가 제일 위험한 거다.|B …방심하기 때문입니까?|A 맞다.'],
+  ['watch','ab|abk,cadet','A 밤에는 레이더보다 눈이 먼저야. 불빛 하나라도 보고해.|B 네, 등화부터 확인하겠습니다.',{night:1}],
+  ['watch','cadet,ab|abk','A 조타수님, 저 앞에 새 떼가 앉아 있습니다!|B 고기 떼가 있나 보다. 어선 나올 수 있으니 잘 봐.',{free:1, day:1}],
+  ['watch','ab|abk,cadet','A 구름 봐라. 저녁에 비 좀 오겠다.|B 기압계도 조금 내려갔습니다.|A 그래, 일지에 기상 적어 두시라고 항사님께 말씀드려.',{day:1}],
+  ['watch','capt,co|so','A 도착 ETA 다시 계산해 봐.|B 현 속력이면 내일 아침 7시 반입니다.|A 도선사 승선 시간 맞춰서 대리점에 알려.'],
+  // 어디서나 (스쳐 지나갈 때 포함)
+  ['any','NC,NC','A 어디 가?|B 창고에 걸레 가지러 갑니다.|A 가는 김에 장갑도 좀.',{walk:1}],
+  ['any','NC,NC','A 점심 뭐래?|B 제육이랍니다.|A 오, 좋다.',{walk:1, h:[9.5,11.6]}],
+  ['any','ce,capt','A 선장님, 오후에 연료 이송 좀 하겠습니다.|B 그래, 1항사한테도 말해 둬.',{free:1}],
+  ['any','te,cadet','A 윤 실습생, 기관실 구경 한번 와. 엔진 소리 들으면 반한다.|B 감사합니다! 당직 끝나고 꼭 가겠습니다.'],
+  ['any','NC,NC','A 잘 잤어?|B 배가 좀 흔들려서 깼습니다.|A 그 정도면 요람이지.',{h:[5,9.5], walk:1}],
+  ['any','NC,NC','A 아직 안 잤어?|B 가족이랑 통화 좀 했습니다.|A 그래, 너무 늦게 자지 말고.',{night:1, walk:1}],
+  ['any','NC,NC','A 오늘 바다 장판이네.|B 이런 날만 있으면 좋겠습니다.',{walk:1}],
+];
+const CONVS = CONV_SRC.map(([ctx,roles,lines,o],i)=>({i, ctx, r:roles.split(','), L:lines.split('|').map(l=>({k:'ABC'.indexOf(l[0]), t:l.slice(2)})), o:o||{}}));
+function ctxOK(c, ps, area){
+  const h=hourOf(G.t), o=c.o;
+  if (o.night && !(h>=19||h<5)) return false; if (o.day && !(h>=6&&h<18.5)) return false;
+  if (o.h && !(h>=o.h[0]&&h<o.h[1])) return false;
+  if (o.day1 && !(dayOf(G.t)===1 && h<18.5)) return false;
+  const moving = ps.some(n=>n.v>0); if (moving && !o.walk) return false;
+  const party = G.phase==='party';
+  switch (c.ctx){
+    case 'meal': return area==='mess' && !!mealNow() && !party;
+    case 'tv': return area==='mess' && !party && ps.some(n=>n.lbl==='TV 시청');
+    case 'rest': return area==='mess' && !party && !mealNow();
+    case 'mess': return area==='mess' && !party;
+    case 'party': return area==='mess' && party;
+    case 'work': return area==='deck' && ps.some(n=>['work','patrol'].includes(n.goal?.act));
+    case 'deck': return area==='deck';
+    case 'watch': return area==='bridge';
+    default: return !party;
+  }
+}
+function fillLine(t, ps){
+  const id=k=>ps[k]?.id;
+  return t.replace('{B}', addr(id(0),id(1))).replace('{A}', addr(id(1),id(0))).replace('{C}', addr(id(0),id(2)||id(1)))
+    .replace('{hdg}', String(Math.round(ship.heading)%360).padStart(3,'0').split('').join('-'));
+}
+function convCandidates(a, b, c3){
+  const out=[];
+  for (const c of CONVS){
+    const n=c.r.length; if (n===3 && !c3) continue;
+    const sets = n===2 ? [[a,b],[b,a]] : [[a,b,c3],[a,c3,b],[b,a,c3],[b,c3,a],[c3,a,b],[c3,b,a]];
+    for (const ps of sets){
+      if (!ps.every((p,k)=>inRole(p.id, c.r[k]))) continue;
+      if (!c.o.free && ps.some((p,k)=>k>0 && RK[ps[0].id]<RK[p.id])) continue;
+      if (!ctxOK(c, ps, a.area)) continue;
+      out.push({c, ps}); break;
+    }
+  }
+  return out;
+}
+function convBlocked(){ return G.modal || G.emg || G.phase==='drill' || G.phase==='anchoring' || G.phase==='berthing' || (G.enc && player.area==='bridge'); }
+function startConvTick(){
+  if (COM.conv.length>=2 || COM.rt<COM.nextConv || convBlocked()) return;
+  COM.nextConv = COM.rt+0.7;
+  const V=Object.values(NPC).filter(n=>n.id!=='pilot' && n.mesh.visible && n.area===player.area && !HIDDEN(n.area) && Math.hypot(n.x-player.x,n.s-player.s)<16 && cst(n).cd<COM.rt && !inConv(n) && !(COM.b[n.id]?.life>0));
+  const pairs=[];
+  for (let i=0;i<V.length;i++) for (let j=i+1;j<V.length;j++){ const d=Math.hypot(V[i].x-V[j].x, V[i].s-V[j].s); if (d<3.5) pairs.push([V[i],V[j]]); }
+  if (!pairs.length || Math.random()>0.45) return;
+  const [a,b]=pickR(pairs);
+  const c3 = V.find(n=>n!==a && n!==b && Math.hypot(n.x-a.x,n.s-a.s)<3.5 && Math.hypot(n.x-b.x,n.s-b.s)<3.5);
+  let cands=convCandidates(a,b,c3); if (!cands.length) return;
+  const fresh=cands.filter(x=>!(COM.used[x.c.i]>COM.rt-600)); if (fresh.length) cands=fresh;
+  const spec=cands.filter(x=>x.c.ctx!=='any'); if (spec.length && Math.random()<0.8) cands=spec;
+  if (c3){ const tri=cands.filter(x=>x.c.r.length===3); if (tri.length && Math.random()<0.6) cands=tri; }
+  const {c, ps}=pickR(cands); COM.used[c.i]=COM.rt;
+  COM.conv.push({c, ps, i:0, t:0.2}); COM.nextConv=COM.rt+rand(4,8);
+}
+function endConv(cv){ const i=COM.conv.indexOf(cv); if (i>=0) COM.conv.splice(i,1); for (const p of cv.ps){ const cm=cst(p); cm.cd=COM.rt+rand(25,50); cm.lu=Math.min(cm.lu||0, COM.rt+1.2); } }
+function convTick(dt){
+  for (const cv of [...COM.conv]){
+    const [a,b]=cv.ps;
+    const bad = convBlocked() || cv.ps.some(p=>!p.mesh.visible || p.area!==a.area) || Math.hypot(a.x-b.x,a.s-b.s)>6 || a.area!==player.area;
+    if (bad){ endConv(cv); continue; }
+    // 서로 바라보기
+    for (const p of cv.ps){ const o=cv.ps.filter(q=>q!==p); const sp=cv.ps[cv.last??1]; const tgt = (sp && sp!==p) ? sp : o[0]; faceTo(p, tgt.x, tgt.s, COM.rt+1.5); }
+    cv.t-=dt; if (cv.t>0) continue;
+    if (cv.i>=cv.c.L.length){ endConv(cv); continue; }
+    const ln=cv.c.L[cv.i++]; const sp=cv.ps[ln.k]; cv.last=ln.k;
+    const text=fillLine(ln.t, cv.ps); const dur=clamp(2.4+text.length*0.1, 3.2, 6);
+    bubble(sp.id, text, dur, {prio:1});
+    cv.t = Math.max(2.0, 1.1+text.length*0.065) + rand(0.3,0.9);
+  }
+}
+
+/* --- 선교 견시 보고 --- */
+function relSide(rel){ const r=Math.round(Math.abs(rel)), sd=rel>0?'우현':'좌현'; if (r<4) return '정선수'; if (r>174) return '정선미'; if (Math.abs(r-90)<=5) return sd+' 정횡'; return r<90 ? `${sd} 선수 ${r}도` : `${sd} ${r}도`; }
+function lookoutTick(){
+  const w=G.watch, ab=NPC.ab, lk=COM.lk;
+  if (!w || !w.relieved || w.handed || w.cancelled || player.area!=='bridge' || ab.area!=='bridge' || !ab.mesh.visible || G.modal || G.emg) return;
+  for (const t of targets){
+    const k=cpaOf(t); const r=lk.tg[t.id] || (lk.tg[t.id]={b0:k.brg, d0:k.dist, st:0});
+    const rel=adiff(k.brg, ship.heading), drift=Math.abs(adiff(k.brg, r.b0));
+    if (r.st===0 && r.d0>3.3*NM && k.dist<3*NM && k.tcpa>0){ r.st=1;
+      const steady = drift<2.5;
+      const txt = `${relSide(rel)} 그 배, 거리 3마일. ${steady?'방위 변화 거의 없습니다!':'방위 변하고 있습니다.'}`;
+      if (steady) say(ab.name, '항사님, '+txt, 4); else bubble('ab', txt, 4.5, {tone:'report', prio:1});
+    } else if (r.st===1 && k.dist<1.5*NM && k.tcpa>0){ r.st=2; bubble('ab', `${relSide(rel)}, 거리 1.5마일! 계속 접근 중입니다.`, 4, {tone:'report', prio:1}); }
+  }
+  if (G.enc || targets.length || COM.rt<lk.next || G.t<lk.gnext) return;
+  lk.next=COM.rt+rand(30,55); lk.gnext=G.t+rand(10,20)*60;
+  const night=G.night, pool=[];
+  if (ship.anchored) pool.push('정박 견시 이상 없습니다. 앵커 체인 장력 정상입니다.','주변 묘박선 위치 변화 없습니다.');
+  else {
+    pool.push('전방 견시 이상 없습니다.', `오토파일럿 침로 ${String(Math.round(ship.set)).padStart(3,'0')}도, 이상 없습니다.`);
+    pool.push(night ? '본선 항해등 정상 점등 확인했습니다.' : '시정 양호합니다. 10마일 이상 보입니다.');
+    let best=null, bd=16*NM; for (const isl of islands){ if (!isl.visible) continue; const d=Math.hypot(isl.position.x-ship.pos.x, isl.position.z-ship.pos.z); if (d<bd){ bd=d; best=isl; } }
+    if (best && !night && (G.fogK??1)>0.6){ const rel=adiff(bearing(best.position.x-ship.pos.x, best.position.z-ship.pos.z), ship.heading); pool.push(`${relSide(rel)}, 섬 보입니다. 거리 약 ${Math.max(1,Math.round(bd/NM))}마일.`, `${relSide(rel)}, 섬 보입니다. 거리 약 ${Math.max(1,Math.round(bd/NM))}마일.`); }
+  }
+  const who = (NPC.cadet.area==='bridge' && NPC.cadet.mesh.visible && Math.random()<0.3) ? 'cadet' : 'ab';
+  const L=pickR(pool); bubble(who, who==='cadet' ? '항사님! '+L : L, 4, {tone:'report', prio:1});
+}
+
+HOOK.tick.push((dt)=>{
+  COM.rt+=dt;
+  for (const p of [...COM.pend]) if (COM.rt>=p.at){ COM.pend.splice(COM.pend.indexOf(p),1); p.fn(); }
+  greetTick(); startConvTick(); convTick(dt); lookoutTick(); applyFacing(dt);
+});
+HOOK.frame.push(dt=>{
+  if (subCur!==COM.lastSub){ COM.lastSub=subCur; if (subCur) onSubLine(subCur); }
+  tickBubbles(dt);
+});
+HOOK.reset.push(()=>{
+  for (const b of Object.values(COM.b)){ b.life=0; b.s.visible=false; }
+  COM.conv.length=0; COM.pend.length=0; COM.lastSub=null; COM.gd={day:0,ids:{},n:0}; COM.lk={next:COM.rt+25, gnext:0, tg:{}}; COM.used={};
+  for (const n of Object.values(NPC)) n._com=null;
+});
+setTimeout(()=>{ if (window.__game) Object.assign(window.__game, {bubble, playerGreet, COM}); }, 0);
 /* ---------- [/모듈 C] ---------- */
 
 /* ---------- [모듈 D] 회식 2차 노래방 ---------- */
