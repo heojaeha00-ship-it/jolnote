@@ -134,6 +134,72 @@ body.emg::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:3;
 @keyframes emgp2{50%{background:#7a140e}}
 #autoff{font-family:var(--f-mono);font-size:12px;color:var(--sea)}
 @media (prefers-reduced-motion:reduce){.toast,#banner.show{animation:none}}
+/* [모듈 F] 재미·몰입: 업적 카드 · 콤보 · 흔들림 · 서바이벌 HUD · 황천 · 결과 화면 */
+.fach{position:fixed;z-index:40;left:50%;top:calc(12px + env(safe-area-inset-top,0px));transform:translateX(-50%);display:flex;gap:12px;align-items:center;min-width:min(380px,calc(100vw - 32px));max-width:calc(100vw - 32px);padding:10px 16px 10px 12px;border-radius:12px;background:linear-gradient(135deg,#2a2210,#0d1b27 60%);border:1.5px solid var(--brass);box-shadow:0 10px 40px rgba(0,0,0,.55),0 0 24px rgba(242,181,68,.25);pointer-events:none;overflow:hidden}
+.fach.go{animation:fachIn 3.9s cubic-bezier(.2,.9,.25,1.2) both}
+@keyframes fachIn{0%{transform:translate(-50%,-140%);opacity:0}9%{transform:translate(-50%,8%);opacity:1}13%{transform:translate(-50%,0)}88%{transform:translate(-50%,0);opacity:1}100%{transform:translate(-50%,-140%);opacity:0}}
+.fach-i{font-size:34px;width:52px;height:52px;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle,#4a3a14,#1b1205);border:2px solid var(--brass);flex:none;animation:fachSpin .9s .25s ease-out both}
+@keyframes fachSpin{from{transform:scale(.3) rotate(-160deg)}to{transform:none}}
+.fach-t{display:grid;gap:1px;min-width:0}.fach-t small{color:var(--brass);font-size:11px;font-family:var(--f-mono);letter-spacing:.04em}.fach-t b{font-family:var(--f-display);font-weight:400;font-size:21px;color:#fff6dd}.fach-t span{font-size:12px;color:var(--dim)}
+.fach-shine{position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,240,200,.28) 50%,transparent 65%);transform:translateX(-100%);animation:fshine 1.4s .5s ease-in-out}
+@keyframes fshine{to{transform:translateX(100%)}}
+#fAchScr{background:radial-gradient(ellipse at 30% 20%,rgba(16,40,60,.97),rgba(2,5,9,.99))}
+.fachscr{width:min(760px,100%)}
+.ftabs{display:grid;grid-template-columns:1fr 1fr;gap:6px}.ftabs button.on{background:var(--brass);color:#1b1205;border-color:var(--brass);font-weight:700}
+.fprog{height:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden}.fprog b{display:block;height:100%;background:linear-gradient(90deg,var(--sea),var(--brass))}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;max-height:min(56vh,520px);overflow:auto;padding-right:4px}
+.fcell{display:flex;gap:10px;align-items:flex-start;padding:10px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid var(--line);opacity:.55}
+.fcell.on{opacity:1;border-color:rgba(242,181,68,.55);background:linear-gradient(135deg,rgba(242,181,68,.12),rgba(255,255,255,.03))}
+.fcell i{font-style:normal;font-size:26px;width:36px;text-align:center;flex:none;filter:grayscale(1)}.fcell.on i{filter:none}
+.fcell b{display:block;font-size:14px}.fcell span{display:block;font-size:12px;color:var(--dim);line-height:1.45}.fcell em{display:block;font-style:normal;font-size:10px;color:var(--brass);font-family:var(--f-mono);margin-top:2px}
+.fmach{border-color:rgba(242,181,68,.5)!important;background:rgba(242,181,68,.08)!important}
+.fbest{font-weight:700;color:var(--brass);font-family:var(--f-mono);white-space:nowrap}.menu button.pri .fbest{color:#4a2c00}
+.ffloat{position:fixed;z-index:12;pointer-events:none;font-family:var(--f-display);font-size:22px;text-shadow:0 2px 6px #000;animation:ffloat 1.5s ease-out forwards;transform:translateX(-100%)}
+.ffloat.p{color:var(--ok)}.ffloat.n{color:var(--danger)}
+@keyframes ffloat{0%{opacity:0;margin-top:8px}15%{opacity:1;margin-top:0}100%{opacity:0;margin-top:-46px}}
+.fcombo{margin-top:6px;display:inline-block;font-family:var(--f-mono);font-size:12px;font-weight:700;color:#1b1205;background:linear-gradient(90deg,#ffcf5a,#ff8a3d);border-radius:10px;padding:2px 8px}
+.fcombo.bump{animation:fbump .35s ease-out}@keyframes fbump{40%{transform:scale(1.25)}}
+.fcomboban{position:fixed;z-index:9;left:0;right:0;top:20%;text-align:center;pointer-events:none}
+.fcomboban b{display:block;font-family:var(--f-display);font-weight:400;font-size:clamp(28px,5.5vw,46px);color:#ffcf5a;text-shadow:0 3px 0 #6a2a00,0 0 26px rgba(255,140,40,.6)}
+.fcomboban span{font-size:14px;color:#fff;text-shadow:0 2px 6px #000}
+.fcomboban.go{animation:fcb 1.7s ease-out both}@keyframes fcb{0%{transform:scale(.4);opacity:0}14%{transform:scale(1.12);opacity:1}24%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
+.fflash{position:fixed;inset:0;z-index:7;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 40%,rgba(255,30,20,.55) 100%)}
+.fflash.go{animation:fflash .9s ease-out}.fflash.go.strong{animation:fflash 1.6s ease-out;background:radial-gradient(ellipse at center,rgba(255,40,30,.35),rgba(255,20,10,.8))}
+@keyframes fflash{0%{opacity:0}12%{opacity:1}100%{opacity:0}}
+canvas#c.fshake{animation:fshake .55s linear}
+@keyframes fshake{0%,100%{transform:none}15%{transform:translate(var(--fs),calc(var(--fs)*-.6))}30%{transform:translate(calc(var(--fs)*-1),calc(var(--fs)*.5))}45%{transform:translate(calc(var(--fs)*.7),calc(var(--fs)*.7))}60%{transform:translate(calc(var(--fs)*-.6),calc(var(--fs)*-.4))}80%{transform:translate(calc(var(--fs)*.3),0)}}
+canvas#c.fslow{transition:transform .25s ease-out,filter .25s;transform:scale(1.045);filter:saturate(.6) contrast(1.1)}
+.fffpill{position:fixed;z-index:6;left:50%;bottom:calc(150px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);pointer-events:none;font-family:var(--f-mono);font-size:13px;padding:5px 12px;border-radius:14px;background:rgba(7,15,23,.8);border:1px solid var(--line);opacity:0;white-space:nowrap}
+.fffpill.fast{color:var(--sea);border-color:rgba(70,198,207,.5)}.fffpill.norm{color:var(--brass);border-color:rgba(242,181,68,.5)}
+.fffpill.go{animation:fffp 2.4s ease-out}@keyframes fffp{0%{opacity:0;transform:translate(-50%,8px)}12%,75%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
+.frain{position:fixed;inset:0;width:100%;height:100%;z-index:4;pointer-events:none}
+.fsurv{position:fixed;z-index:5;left:calc(50% + 30px);top:calc(10px + env(safe-area-inset-top,0px));transform:translateX(-50%);pointer-events:none;min-width:min(380px,calc(100vw - 32px));max-width:calc(100vw - 32px);background:var(--panel);border:1px solid rgba(70,198,207,.45);border-radius:10px;padding:6px 12px 7px;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+.fsurv.bump{animation:fbump .5s ease-out}
+.fsv-top{display:flex;align-items:baseline;justify-content:space-between;gap:12px}.fsv-top span{font-family:var(--f-mono);font-size:13px;color:var(--sea);font-weight:700}
+.fsv-top b{font-family:var(--f-display);font-weight:400;font-size:26px;color:var(--brass);font-variant-numeric:tabular-nums}
+.fsv-sub{font-family:var(--f-mono);font-size:11px;color:var(--dim)}.fdots{font-style:normal;color:var(--danger);letter-spacing:1px}
+.fsv-list{margin-top:4px;display:grid;gap:1px;font-family:var(--f-mono);font-size:11px;color:#7dffb0}.fsv-list .dg{color:#ff7a66}.fsv-list .calm{color:var(--dim)}
+.fradar{position:fixed;z-index:5;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));width:170px;height:170px;border-radius:50%;border:2px solid rgba(60,220,140,.35);box-shadow:0 4px 18px rgba(0,0,0,.5);pointer-events:none}
+.fsvpop{position:fixed;z-index:6;left:50%;top:92px;transform:translateX(-50%);pointer-events:none;font-family:var(--f-display);font-size:24px;color:#ffcf5a;text-shadow:0 2px 6px #000}
+.fsvpop.go{animation:fsvp 1.3s ease-out both}@keyframes fsvp{0%{opacity:0;transform:translate(-50%,10px) scale(.7)}20%{opacity:1;transform:translate(-50%,0) scale(1.1)}100%{opacity:0;transform:translate(-50%,-30px)}}
+.fres{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.fres-score small{display:block;color:var(--dim);font-size:12px}.fres-score b{font-family:var(--f-display);font-weight:400;font-size:56px;color:var(--brass);line-height:1}
+.fres-score i,.fres-best i{font-style:normal;font-family:var(--f-mono);font-weight:700;color:#1b1205;background:var(--ok);border-radius:4px;padding:1px 6px;margin-left:6px;font-size:12px;animation:fbump .6s 1.1s both}
+.fres-score span{display:block;font-family:var(--f-mono);color:var(--dim);font-size:12px}
+.fres-best{font-family:var(--f-mono);font-size:13px;color:var(--dim)}.fres-best b{color:var(--brass)}
+.fstars{display:flex;gap:4px}.fstars i{font-style:normal;font-size:44px;line-height:1;color:rgba(255,255,255,.14)}
+.fstars i.on{color:#ffcf5a;text-shadow:0 0 18px rgba(255,190,60,.7);animation:fstar .5s cubic-bezier(.2,.9,.3,1.5) both}
+@keyframes fstar{from{transform:scale(0) rotate(-90deg);opacity:0}}
+.fstat{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.fstat div{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.fstat small{display:block;font-size:11px;color:var(--dim)}.fstat b{font-family:var(--f-mono);font-size:15px}.fstat em{font-style:normal;color:var(--dim);font-size:12px}
+@media (max-width:520px){.fstat{grid-template-columns:1fr 1fr}}
+.fpay{border-left:3px solid var(--brass);padding:8px 12px;background:rgba(242,181,68,.08);border-radius:4px;line-height:1.6;font-size:14px}.fpay i{color:var(--brass)}
+.fgotrow{display:flex;flex-wrap:wrap;gap:6px}.fgotrow span{font-size:12px;padding:3px 8px;border-radius:12px;background:rgba(242,181,68,.15);border:1px solid rgba(242,181,68,.45)}
+.fnudge{position:fixed;z-index:6;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(196px + env(safe-area-inset-bottom,0px));width:min(300px,calc(100vw - 32px));background:var(--panel);border:1px solid rgba(70,198,207,.5);border-left:3px solid var(--sea);border-radius:8px;padding:8px 10px;display:grid;gap:3px;animation:tin .35s ease-out}
+.fnudge small{color:var(--sea);font-family:var(--f-mono);font-size:11px}.fnudge b{font-size:14px}.fnudge span{font-size:12px;color:var(--dim)}
+.fnudge div{display:flex;gap:6px;margin-top:4px}.fnudge button{flex:1;min-height:34px;padding:4px 8px;font-size:13px}.fnudge button.pri{background:var(--sea);color:#04161a;border-color:var(--sea);font-weight:700}
+body.touch .fnudge{bottom:auto;top:calc(120px + env(safe-area-inset-top,0px))}body.touch .fsurv{top:calc(112px + env(safe-area-inset-top,0px));min-width:0;width:min(330px,calc(100vw - 150px));left:auto;right:auto;transform:none;margin-left:16px}
+@media (prefers-reduced-motion:reduce){.fach.go,.fcomboban.go,canvas#c.fshake,.ffloat{animation-duration:.01s}}
 </style>
 <!--HEAD-END-->
 </head>
@@ -1968,6 +2034,533 @@ const GLOSSARY = [['선교 (브릿지)','배를 운전하는 방'],['당직 (워
 /* ---------- [/모듈 E] ---------- */
 
 /* ---------- [모듈 F] 재미·몰입 (도전 과제 · 무한 당직 등) ---------- */
+const FX = (() => {
+  const errs = [];
+  const safe = fn => (...a) => { try { return fn(...a); } catch (e) { errs.push(String(e && e.stack || e)); } };
+  const ls = { get(k,d){ try { const v=localStorage.getItem(k); return v==null?d:JSON.parse(v); } catch(_){ return d; } }, set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(_){} } };
+  const el = (tag, cls, html, parent=document.body) => { const d=document.createElement(tag); if (cls) d.className=cls; if (html!=null) d.innerHTML=html; parent.append(d); return d; };
+  const fmt = n => Math.floor(n).toLocaleString('ko-KR');
+  const diffMul = () => ({easy:1, normal:1.25, hard:1.6})[G.diff ?? 'easy'] ?? 1;
+  const tipVisible = () => !$('tip').classList.contains('hidden');
+  const inGame = () => $('title').classList.contains('hidden') && $('ending').classList.contains('hidden') && $('intro').classList.contains('hidden') && !!G.mode;
+  const pad3 = v => String(Math.round(norm360(v))).padStart(3,'0');
+
+  /* ===== 1. 사운드 ===== */
+  const snd = {
+    fanfare(){ try { [523,659,784,1047].forEach((f,i)=>tone(f,0.16,'triangle',0.09,i*0.085)); tone(1568,0.42,'sine',0.07,0.36); } catch(_){} },
+    combo(n){ try { const b=440*Math.pow(2,Math.min(n,8)/12); tone(b,0.09,'triangle',0.08); tone(b*1.5,0.16,'triangle',0.07,0.08); } catch(_){} },
+    star(i){ try { tone(660+i*220,0.14,'sine',0.08); } catch(_){} },
+    thud(){ try { tone(70,0.5,'sawtooth',0.14); tone(55,0.7,'sine',0.12,0.05); } catch(_){} },
+    whoosh(){ try { tone(300,0.25,'sine',0.05); tone(180,0.3,'sine',0.04,0.1); } catch(_){} },
+  };
+  let windN=null;
+  function windSet(v){ const C=SND.ctx; if (!C) return; try {
+    if (!windN){ const len=C.sampleRate*2, buf=C.createBuffer(1,len,C.sampleRate), d=buf.getChannelData(0); for (let i=0;i<len;i++) d[i]=Math.random()*2-1;
+      const n=C.createBufferSource(); n.buffer=buf; n.loop=true; const bp=C.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=700; bp.Q.value=0.7; const g=C.createGain(); g.gain.value=0; n.connect(bp).connect(g).connect(SND.master); n.start(); windN={g,bp}; }
+    windN.g.gain.value = G.paused?0:v*0.09; windN.bp.frequency.value=500+Math.sin(performance.now()/900)*220+v*200; } catch(_){} }
+
+  /* ===== 2. 도전 과제 · 도감 ===== */
+  const ACH = [
+    {id:'first_watch', i:'⚓', n:'첫 당직 무사고', d:'충돌·근접·선장 개입 없이 당직을 정상 인계했다'},
+    {id:'cpa_mile', i:'📏', n:'1마일의 여유', d:'한 당직에서 피항해야 할 모든 조우(2회 이상)를 CPA 1마일 이상으로 통과'},
+    {id:'whale', i:'🐋', n:'고래다!', d:'항해 중 고래를 목격했다'},
+    {id:'dolphin', i:'🐬', n:'돌고래와 함께', d:'뱃머리를 따라오는 돌고래 떼를 봤다'},
+    {id:'cider', i:'🥤', n:'사이다 완주', d:'회식에 참석해 술 한 잔 없이 끝까지 자리를 지켰다'},
+    {id:'grade_s', i:'🏅', n:'차기 2항사감', d:'미션에서 S등급을 받았다'},
+    {id:'quiz', i:'🎓', n:'선장의 시험', d:'선장의 불시 질문에 정답'},
+    {id:'lights5', i:'🚥', n:'등화 판독관', d:'등화 식별 5연속 정답 (여러 판에 걸쳐도 인정)'},
+    {id:'williamson', i:'🛟', n:'윌리엄슨 턴', d:'맨 오버보드 — 윌리엄슨 턴으로 원위치 복귀'},
+    {id:'brake', i:'⛓️', n:'브레이크 장인', d:'앵커 브레이크 오차 0.2샤클 이하'},
+    {id:'heave', i:'🪢', n:'원샷 히빙라인', d:'히빙라인을 한 번에 명중'},
+    {id:'allfast', i:'🏁', n:'올 패스트', d:'접안을 끝까지 마쳤다'},
+    {id:'fog', i:'🌫️', n:'안개 속 안전한 속력', d:'안개에서 제때 감속했다 (규칙 6·19)'},
+    {id:'vhf', i:'📻', n:'교신의 정석', d:'VHF 호출에 절차대로 응답했다'},
+    {id:'fire', i:'🧯', n:'인원 확인 먼저', d:'기관실 화재 — CO₂ 방출 전 인원 확인'},
+    {id:'black', i:'🔦', n:'블랙아웃 대응', d:'정전 시 기관실 연락·조종불능선 표시·VHF 경고'},
+    {id:'heavy', i:'🌊', n:'황천 극복', d:'황천에서 감속·변침·고박·선장 보고를 모두 해냈다'},
+    {id:'combo5', i:'🔥', n:'연속 판단 ×5', d:'올바른 판단을 5번 연속으로 내렸다'},
+    {id:'surv1', i:'⏱️', n:'서바이벌: 첫 1시간', d:'서바이벌 워치에서 1시간 생존'},
+    {id:'surv6', i:'🌅', n:'밤을 지새운 자', d:'서바이벌 워치에서 6시간 생존'},
+    {id:'wave10', i:'🌀', n:'혼잡 수역 정복', d:'서바이벌 워치 웨이브 10 도달'},
+    {id:'voyage', i:'🚢', n:'항해 종료', d:'스토리 모드를 접안까지 완주했다'},
+  ];
+  const DEX = [
+    {id:'crossing', i:'⛴️', n:'우현 횡단선', d:'내 오른쪽에서 가로질러 오는 동력선. 홍등이 보인다 → 본선이 피항선 (규칙 15).'},
+    {id:'crossing2', i:'🚢', n:'좌현 횡단선', d:'내 왼쪽에서 오는 배. 녹등이 보인다 → 본선은 유지선, 침로·속력 유지 (규칙 17).'},
+    {id:'headon', i:'↕️', n:'마주치는 배', d:'정면 반대 침로. 마스트등 2개가 일직선, 홍·녹등 동시 → 서로 우현 변침 (규칙 14).'},
+    {id:'overtaking', i:'⏩', n:'추월선', d:'뒤에서 빠르게 따라와 지나가는 배. 추월선이 피한다 → 본선은 유지 (규칙 13).'},
+    {id:'slow', i:'🐢', n:'앞서가는 저속선', d:'선미등 백등 하나만 보인다. 본선이 추월선 → 넉넉히 비켜 추월 (규칙 13).'},
+    {id:'fishing', i:'🎣', n:'어로 종사선', d:'홍등 위 백등(전주등). 그물이 있을 수 있어 넓게 피한다 (규칙 18).'},
+    {id:'whale', i:'🐋', n:'고래', d:'물을 뿜으며 수면 위로 등을 드러낸다. 항로 위 고래는 감속·변침으로 보호.'},
+    {id:'dolphins', i:'🐬', n:'돌고래 떼', d:'선수파를 타며 배와 함께 달린다. 견시의 즐거움.'},
+    {id:'debris', i:'📦', n:'표류 컨테이너', d:'레이더에 잘 안 잡히는 위험물. 발견 즉시 선장 보고 · 항행경고.'},
+    {id:'fog', i:'🌫️', n:'안개', d:'시정 제한. 안전한 속력 + 2분 간격 장음 1회 (규칙 19·35).'},
+    {id:'heavy', i:'🌊', n:'황천', d:'풍력 8 이상의 거친 바다. 감속·선수 파랑·고박·보고.'},
+    {id:'vhf', i:'📻', n:'VHF 교신', d:'16번 채널 호출. "상대 선명, 본선 선명" 순으로 응답.'},
+  ];
+  let got = ls.get('sgr_ach', {}), dex = ls.get('sgr_dex', {}), lstreak = ls.get('sgr_lstreak', 0);
+  let runGot = [];
+  const cardQ=[]; let cardOn=false;
+  const card = el('div','fach hidden','');
+  function unlock(id){ if (got[id]) return; const a=ACH.find(x=>x.id===id); if (!a) return; got[id]=Date.now(); ls.set('sgr_ach',got); runGot.push(id); cardQ.push(a); if (!cardOn) nextCard(); }
+  function nextCard(){ const a=cardQ.shift(); if (!a){ cardOn=false; card.classList.add('hidden'); return; } cardOn=true;
+    card.innerHTML=`<div class="fach-i">${a.i}</div><div class="fach-t"><small>🏆 도전 과제 달성 · ${Object.keys(got).length}/${ACH.length}</small><b>${a.n}</b><span>${a.d}</span></div><i class="fach-shine"></i>`;
+    card.classList.remove('hidden','go'); void card.offsetWidth; card.classList.add('go'); snd.fanfare(); setTimeout(nextCard, 3900); }
+  let dexPend=[], dexT=0;
+  function dexAdd(id){ if (!id || dex[id]) return; const e=DEX.find(x=>x.id===id); if (!e) return; dex[id]=Date.now(); ls.set('sgr_dex',dex); dexPend.push(e.n); }
+  function dexFlush(dt){ dexT-=dt; if (dexT>0 || !dexPend.length) return; dexT=1.5; toast('📖 바다 도감 등록: '+dexPend.join(' · '), 'good'); dexPend=[]; }
+
+  // 도전 과제 / 도감 화면
+  const scr = el('div','screen hidden','<div class="card fachscr" id="fAchCard"></div>'); scr.id='fAchScr';
+  let scrTab='ach';
+  function openAch(tab){ scrTab=tab||scrTab; renderAch(); scr.classList.remove('hidden'); }
+  function closeAch(){ scr.classList.add('hidden'); }
+  function renderAch(){
+    const c=$('fAchCard'); const nA=Object.keys(got).filter(k=>ACH.some(a=>a.id===k)).length, nD=Object.keys(dex).filter(k=>DEX.some(a=>a.id===k)).length;
+    const list = scrTab==='ach' ? ACH.map(a=>`<div class="fcell ${got[a.id]?'on':''}"><i>${got[a.id]?a.i:'🔒'}</i><div><b>${a.n}</b><span>${a.d}</span>${got[a.id]?`<em>${new Date(got[a.id]).toLocaleDateString('ko-KR')}</em>`:''}</div></div>`).join('')
+      : DEX.map(e=>`<div class="fcell ${dex[e.id]?'on':''}"><i>${dex[e.id]?e.i:'❔'}</i><div><b>${dex[e.id]?e.n:'???'}</b><span>${dex[e.id]?e.d:'아직 만나지 못했다. 당직을 서며 찾아보자.'}</span></div></div>`).join('');
+    c.innerHTML=`<div class="logo" style="font-size:clamp(30px,7vw,46px)"><em>LOGBOOK OF A 3RD OFFICER</em>도전 과제 · 도감</div>
+      <div class="ftabs"><button data-t="ach" class="${scrTab==='ach'?'on':''}">🏆 도전 과제 ${nA}/${ACH.length}</button><button data-t="dex" class="${scrTab==='dex'?'on':''}">📖 바다 도감 ${nD}/${DEX.length}</button></div>
+      <div class="fprog"><b style="width:${(scrTab==='ach'?nA/ACH.length:nD/DEX.length)*100}%"></b></div>
+      <div class="fgrid">${list}</div>
+      <div class="menu"><button class="pri" id="fAchX">닫기 <small>Esc</small></button></div>`;
+    c.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{ scrTab=b.dataset.t; renderAch(); });
+    $('fAchX').onclick=closeAch;
+  }
+  addEventListener('keydown', e=>{ if (e.key==='Escape' && !scr.classList.contains('hidden')){ closeAch(); e.stopImmediatePropagation(); } }, true);
+
+  /* ===== 3. 손맛: 떠오르는 숫자 · 콤보 · 흔들림 ===== */
+  const comboPill = el('div','fcombo hidden','', $('status'));
+  const comboBan = el('div','fcomboban hidden','');
+  const flash = el('div','fflash','');
+  const ffPill = el('div','fffpill hidden','');
+  let combo=0, maxCombo=0, floatN=0, floatT=0, slowT=0;
+  function floatNum(n){ const r=$('bRep').getBoundingClientRect(); const now=performance.now(); if (now-floatT>900) floatN=0; floatT=now;
+    const d=el('div','ffloat '+(n>=0?'p':'n'), (n>=0?'+':'')+n); d.style.left=(r.left-8)+'px'; d.style.top=(r.top-4+floatN*18)+'px'; floatN++; setTimeout(()=>d.remove(),1500); }
+  function shake(power=1){ const c=$('c'); c.style.setProperty('--fs', (6*power).toFixed(1)+'px'); c.classList.remove('fshake'); void c.offsetWidth; c.classList.add('fshake'); }
+  function redFlash(strong){ flash.classList.remove('go','strong'); void flash.offsetWidth; flash.classList.add('go'); if (strong) flash.classList.add('strong'); }
+  function nearMiss(t){ shake(0.7); redFlash(false); slowT=1.4; $('c').classList.add('fslow'); setTimeout(()=>$('c').classList.remove('fslow'),1400); snd.whoosh(); try { sfx.horn(0.9); } catch(_){}
+    toast('⚠ 근접! '+t.id+' — '+(t.pos.distanceTo(ship.pos)/NM).toFixed(2)+'마일','bad'); }
+  function setCombo(n){ combo=n; maxCombo=Math.max(maxCombo,n); if (SV.on) SV.maxCombo=Math.max(SV.maxCombo||0,n);
+    comboPill.classList.toggle('hidden', combo<2); comboPill.innerHTML=`🔥 연속 판단 ×${combo}`; comboPill.classList.remove('bump'); void comboPill.offsetWidth; comboPill.classList.add('bump'); }
+  function comboBanner(n, bonus){ comboBan.innerHTML=`<b>연속 판단 ×${n}</b><span>${bonus?'보너스 신뢰도 +'+bonus:'좋은 흐름!'}</span>`; comboBan.classList.remove('hidden','go'); void comboBan.offsetWidth; comboBan.classList.add('go'); setTimeout(()=>comboBan.classList.add('hidden'),1700); snd.combo(n); }
+
+  // addRep 감시 (손맛 + 업적 판정)
+  let bonusing=false, heaveMiss=false, heaveP=null, heaveRep=0, heaveLog=0;
+  const _addRep = addRep;
+  addRep = function(n, why){ _addRep(n, why); onRep(n, String(why ?? '')); };
+  const onRep = safe((n, why) => {
+    floatNum(n);
+    if (bonusing) return;
+    if (n>=3){ setCombo(combo+1); if (combo>=3 && (combo===3 || combo%2===1)){ const b=combo>=5?2:1; comboBanner(combo,b); bonusing=true; try { _addRep(b,'연속 판단 보너스 ×'+combo); floatNum(b); } finally { bonusing=false; } } if (combo>=5) unlock('combo5'); }
+    else if (n<=-2){ if (combo>=3) toast('연속 판단 끊김 (×'+combo+')','bad'); setCombo(0); }
+    if (why.includes('충돌')){ shake(2.2); redFlash(true); snd.thud(); }
+    if (why.includes('선장이 조선 인수')){ shake(1); redFlash(false); }
+    if (why.includes('선장 질문 정답')) unlock('quiz');
+    if (why.includes('등화 식별 정확')){ lstreak++; ls.set('sgr_lstreak',lstreak); if (lstreak>=5) unlock('lights5'); }
+    if (why.includes('등화 오식별')){ lstreak=0; ls.set('sgr_lstreak',0); }
+    if (why.includes('윌리엄슨 턴 성공')) unlock('williamson');
+    const bm=why.match(/정확한 브레이크 \(([\d.]+)샤클\)/); if (bm && Math.abs(+bm[1]-(G.anc?.target??5))<=0.2+1e-9) unlock('brake');
+    if (why.includes('히빙라인 명중') && !heaveMiss) unlock('heave');
+    if (why.includes('안개 — 안전한 속력')) unlock('fog');
+    if (why.includes('VHF 교신 정확')) unlock('vhf');
+    if (why.includes('CO2 방출 전 인원 확인')) unlock('fire');
+    if (why.includes('블랙아웃 대응 정확')) unlock('black');
+    if (why.includes('정상 당직 인계')) watchDone();
+  });
+  function watchDone(){
+    const bad = G.log.some(l=>/충돌|근접|선장이 조선 인수/.test(l.why));
+    if (!bad) unlock('first_watch');
+    const es = watchEncs.filter(e=>e.type!=='overtaking'); if (es.length>=2 && es.every(e=>e.minD>=1*NM)) unlock('cpa_mile');
+    watchEncs = [];
+  }
+
+  /* ===== 4. 황천 (heavy weather) ===== */
+  const rainC = el('canvas','frain',''); const rx = rainC.getContext('2d'); let rainOn=0;
+  const drops = Array.from({length:220},()=>({x:Math.random(),y:Math.random(),l:0.5+Math.random(),v:0.8+Math.random()*0.6}));
+  function drawRain(k, dt){
+    if (k<=0.01){ if (rainOn){ rx.clearRect(0,0,rainC.width,rainC.height); rainOn=0; } return; }
+    rainOn=1; if (rainC.width!==innerWidth || rainC.height!==innerHeight){ rainC.width=innerWidth; rainC.height=innerHeight; } const W=rainC.width, H=rainC.height; rx.clearRect(0,0,W,H);
+    const n=Math.floor(drops.length*Math.min(1,k)); rx.strokeStyle=`rgba(200,215,230,${0.18+0.28*k})`; rx.lineWidth=1.2; rx.beginPath();
+    for (let i=0;i<n;i++){ const d=drops[i]; d.y+=d.v*dt*1.6; d.x+=d.v*dt*0.35; if (d.y>1.05){ d.y=-0.05; d.x=Math.random()*1.1-0.1; } if (d.x>1.05) d.x-=1.1;
+      const X=d.x*W, Y=d.y*H, L=(18+26*k)*d.l; rx.moveTo(X,Y); rx.lineTo(X+L*0.22,Y+L); }
+    rx.stroke();
+  }
+  // 갑판 물보라
+  const SPN=90; const spGeo=new THREE.BufferGeometry(); const spPos=new Float32Array(SPN*3); spGeo.setAttribute('position', new THREE.BufferAttribute(spPos,3));
+  const spray = new THREE.Points(spGeo, new THREE.PointsMaterial({color:0xe8f2f8, size:0.9, transparent:true, opacity:0.75, depthWrite:false})); spray.visible=false; spray.frustumCulled=false; shipG.add(spray);
+  const spV = Array.from({length:SPN},()=>({x:0,y:-99,z:0,vx:0,vy:0,vz:0,life:0}));
+  let sprayT=0;
+  function updSpray(dt, k){
+    spray.visible = k>0.05; if (!spray.visible) return; sprayT-=dt;
+    if (sprayT<=0){ sprayT=rand(0.9,1.8)/(0.4+k); let c=Math.floor(18+30*k); for (const p of spV){ if (c<=0) break; if (p.life>0) continue; c--; const side=Math.random()<.5?-1:1;
+        p.x=side*rand(2,9); p.y=DECK+rand(-1,1); p.z=-rand(48,62); p.vx=side*rand(-2,4); p.vy=rand(5,11)*(0.6+k*0.6); p.vz=rand(2,9); p.life=rand(1,1.8); } }
+    for (let i=0;i<SPN;i++){ const p=spV[i]; if (p.life>0){ p.life-=dt; p.vy-=14*dt; p.x+=p.vx*dt; p.y+=p.vy*dt; p.z+=p.vz*dt; } spPos[i*3]=p.x; spPos[i*3+1]=p.life>0?p.y:-99; spPos[i*3+2]=p.z; }
+    spGeo.attributes.position.needsUpdate=true;
+  }
+  // 선교 바닥의 고박 안 된 비품 (서류함 · 보온병)
+  const gear = new THREE.Group(); gear.visible=false; shipG.add(gear);
+  { const b=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.32,0.38), lam(0x8a6a3a)); b.position.y=0.16; gear.add(b); const lid=new THREE.Mesh(new THREE.BoxGeometry(0.34,0.04,0.26), lam(0xf0ead8)); lid.position.y=0.34; gear.add(lid);
+    const th=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.06,0.3,10), lam(0xb03a2e)); th.position.set(0.42,0.15,0.1); gear.add(th);
+    const strap=new THREE.Mesh(new THREE.BoxGeometry(0.56,0.05,0.04), lam(0xf2b544)); strap.position.y=0.2; strap.visible=false; gear.add(strap); gear.userData.strap=strap; }
+  const GEAR_AT=[-3.4,-44.6];
+  INTER.push({id:'fGear', area:'bridge', x:GEAR_AT[0], s:GEAR_AT[1], r:1.6, cond:()=>G.rev?.type==='heavy' && !G.rev.secured, label:()=>'굴러다니는 비품 고박하기 (황천 대비)', act:()=>{ const R=G.rev; R.secured=true; gear.userData.strap.visible=true; addRep(3,'황천 대비 — 선교 비품 고박'); say('나 (3항사)','서류함, 보온병 라싱 끝. 해도대 위도 정리했다.'); }});
+  let heavy=null; // 진행 중인 황천 상태 (G.rev와 같은 객체)
+  const _startRev = startRev;
+  startRev = function(type){ if (type==='heavy') return heavyStart(); return _startRev(type); };
+  const _evPool = evPool;
+  evPool = function(){ const p=_evPool(); const onW=!!G.watch?.relieved && !G.watch.handed && !G.watch.cancelled; const underway=!ship.anchored && !ship.auto; if (onW && underway){ p.push('heavy'); if (SV.on) p.push('heavy','fog'); } return p; };
+  function heavyStart(){
+    const side=Math.random()<.5?1:-1;
+    const R = G.rev = {type:'heavy', t0:G.t, meshes:[], dur:42*60, from:norm360(ship.heading+side*rand(75,105)), sev:0, slowed:false, eased:false, secured:false, reported:false, easeT:0, tele0:ship.tele};
+    heavy=R; gear.visible=true; gear.userData.strap.visible=false; G.fogTarget=0.55; G.ff=1;
+    banner('황천 접근','풍력 8 · 파고 5m — 횡요 급증', 2.8); sfx.beep();
+    say('조타수 정', `항사님, 바람이 갑자기 강해집니다! ${side>0?'우현':'좌현'} 정횡에서 큰 파도가 들어옵니다!`, 4.5);
+    setTimeout(()=>tip('heavy'),900);
+  }
+  const heavyK = () => heavy ? heavy.sev : 0;
+  function heavyTick(dtg){
+    const R=heavy; if (!R) return;
+    if (G.rev!==R){ heavyEnd(); return; }
+    const age=G.t-R.t0; R.sev=clamp(Math.min(age/(5*60), (R.dur-age)/(6*60), 1),0,1);
+    const rel=adiff(R.from, ship.heading)*D2R; const bf=0.3+0.7*Math.abs(Math.sin(rel)); const spF=0.4+0.6*clamp(Math.abs(ship.speed)/14,0,1)+(Math.abs(ship.speed)<3?0.5:0);
+    R.rollIdx=bf*spF; G.rollK=1+R.sev*7*R.rollIdx; G.pitchK=1+R.sev*7*(0.35+0.65*Math.abs(Math.cos(rel)))*spF; G.heaveK=1+R.sev*1.6;
+    if (!R.slowed && ship.tele<=5 && Math.abs(ship.speed)<=12.5){ R.slowed=true; addRep(4,'황천 — 감속 (안전한 속력 · 선체 보호)'); }
+    if (R.rollIdx<0.62){ R.easeT+=dtg; if (!R.eased && R.easeT>100){ R.eased=true; addRep(3,'황천 — 선수 파랑으로 변침, 횡요 감소'); } } else R.easeT=0;
+    if (!R.slowed && !R.pSlow && age>12*60){ R.pSlow=true; addRep(-4,'황천 속 과속 — 선체·화물 손상 위험'); }
+    if (!R.secured && !R.pGear && age>20*60){ R.pGear=true; addRep(-2,'황천 대비 고박 누락 — 선교 비품 파손'); }
+  }
+  function heavyEnd(){ const R=heavy; heavy=null; G.rollK=G.pitchK=G.heaveK=1; gear.visible=false; if (G.fogTarget<1 && G.rev?.type!=='fog') G.fogTarget=1;
+    if (!R || R.aborted) return; const full=G.t-R.t0>=R.dur-30;
+    if (!R.reported && full) addRep(-2,'황천 상황 선장 보고 누락');
+    if (R.slowed && R.eased && R.secured && R.reported) unlock('heavy');
+    if (!full) return;
+    say('조타수 정','바람이 잦아듭니다. 황천 구역 벗어났습니다!'); banner('황천 통과', (R.slowed&&R.eased?'잘 버텼다!':'선체 점검 필요'), 2.4); }
+  const _phone = phoneCaptain;
+  phoneCaptain = function(){ const R=G.rev;
+    if (R?.type==='heavy' && !R.reported){ ask('선내 전화','선장님께 무엇을 보고할까?', [
+      {t:`"황천입니다. 풍력 8, 파고 5m. ${R.slowed?'반속으로 감속했고':'감속하고'} 선수를 파도 쪽으로 돌리겠습니다. 갑판 고박 지시 요청드립니다."`, fn:()=>{ R.reported=true; addRep(4,'황천 — 선장 보고 · 고박 지시'); say('선장 박','잘 판단했다. 갑판장한테 갑판 고박 시키고, 횡요 20도 넘지 않게 침로 잡아. 곧 올라간다.'); }},
+      {t:'"배가 좀 흔들리는데 괜찮을 것 같습니다."', fn:()=>{ R.reported=true; addRep(-3,'황천 보고 부실'); say('선장 박','괜찮을 것 같다고? 횡요각부터 보고해! 감속하고 파도를 선수에서 받아!'); }}]); return; }
+    return _phone(); };
+
+  /* ===== 5. 서바이벌 워치 (다중 표적 교통 관리자) ===== */
+  let SV = {on:false, ended:false};
+  const ROLE = { xstbd:{n:'우현 횡단선', how:'본선 피항선 → 우현으로 크게', dex:'crossing'}, xport:{n:'좌현 횡단선', how:'본선 유지선 → 침로·속력 유지', dex:'crossing2'},
+    headon:{n:'마주치는 배', how:'서로 우현 변침', dex:'headon'}, overtaking:{n:'추월해 오는 배', how:'본선 유지 → 그대로', dex:'overtaking'},
+    slow:{n:'앞서가는 저속선', how:'본선이 추월선 → 넉넉히 비켜 추월', dex:'slow'}, fleet:{n:'어로 종사선', how:'우현으로 넓게 피항', dex:'fishing'} };
+  const GIVE = ['xstbd','headon','slow','fleet'];
+  function svStart(){
+    SV = {on:true, ended:false, t0:G.t, wave:0, nextWave:G.t+2.5*60, pts:0, conn:0, minCPA:Infinity, passed:0, good:0, bad:0, list:[], maxCombo:0, rain:null, hud:0, best:ls.get('sgr_surv',{best:0}).best||0};
+    G.watch = {kind:'survival', name:'서바이벌 워치', startT:G.t, endT:G.t+8*3600, relieved:true, handed:false, logs:{[Math.floor(G.t/3600)]:true}, miss:{}, away:0, orders:true, cancelled:false, lateP:true};
+    G.plan=45; hud.classList.remove('hidden'); setCombo(0);
+    say('선장 박','오늘 밤은 혼잡 수역이다. 통항선이 몰려올 거야. CPA 1마일, 규칙대로. 내가 세 번 조선 잡으면 끝인 줄 알아.', 6);
+    say('조타수 정','견시 준비됐습니다, 항사님! 등화 보이면 저한테 말씀해 주십시오.', 4);
+    setTimeout(()=>tip('surv'),1200);
+  }
+  function svSpawn(role, T){
+    const h=ship.heading, sp=Math.max(ship.speed,6), Vo=fwd(h).multiplyScalar(sp*KN), Po=ship.pos.clone();
+    const mk=(kind,pos,th,ts)=>{ const t=addTarget(kind,pos,th,ts); const s={t, role, h0:h, born:G.t, minD:1e9, maxDev:0, minDev:0, earlyDev:0, tele0:ship.tele, excused:false, eng:false, done:false, k:null, wanderT:G.t+rand(3,6)*60};
+      if (role==='xport'){ const r=Math.random(); s.alterAt = r<0.68 ? rand(1.8,2.8)*NM : r<0.9 ? rand(0.75,1.05)*NM : 0; }
+      if (role==='headon') s.alterAt = Math.random()<0.7 ? rand(1.6,3)*NM : 0;
+      SV.list.push(s); dexAdd(ROLE[role].dex); return s; };
+    if (role==='xstbd'){ const th=norm360(h-90+rand(-18,10)), ts=rand(11,15); const C=Po.clone().addScaledVector(Vo,T).addScaledVector(fwd(h),rand(-20,40)); mk('crossing', C.addScaledVector(fwd(th),-ts*KN*T), th, ts); }
+    else if (role==='xport'){ const th=norm360(h+90+rand(-10,18)), ts=rand(11,15); const C=Po.clone().addScaledVector(Vo,T).addScaledVector(fwd(h),rand(-30,30)); mk('crossing', C.addScaledVector(fwd(th),-ts*KN*T), th, ts); }
+    else if (role==='headon'){ const th=norm360(h+180+rand(-4,4)), ts=rand(11,14); const C=Po.clone().addScaledVector(Vo,T).addScaledVector(stbd(h),rand(-25,30)); mk('headon', C.addScaledVector(fwd(th),-ts*KN*T), th, ts); }
+    else if (role==='overtaking'){ const side=Math.random()<.5?1:-1; mk('overtaking', Po.clone().addScaledVector(fwd(h),-rand(1.5,2)*NM).addScaledVector(stbd(h),side*rand(0.6,0.75)*NM), h, sp+rand(6,9)); }
+    else if (role==='slow'){ mk('slow', Po.clone().addScaledVector(fwd(h),rand(2.6,3.4)*NM).addScaledVector(stbd(h),rand(-0.06,0.06)*NM), norm360(h+rand(-4,4)), rand(4,6)); }
+    else if (role==='fleet'){ const base=Po.clone().addScaledVector(fwd(h),rand(3.6,4.6)*NM).addScaledVector(stbd(h),rand(-0.35,0.35)*NM); const n=2+(Math.random()<0.5?1:0);
+      for (let i=0;i<n;i++) mk('fishing', base.clone().addScaledVector(fwd(h),rand(-0.5,0.5)*NM).addScaledVector(stbd(h),(i-(n-1)/2)*rand(0.3,0.45)*NM), rand(0,360), rand(0.4,2)); }
+  }
+  function svWave(){
+    SV.wave++; const w=SV.wave; let roles;
+    if (w===1) roles=['xstbd']; else if (w===2) roles=['overtaking','xport']; else if (w===3) roles=['headon','fleet'];
+    else { const n=Math.min(2+Math.floor((w-2)/3),4)+((G.diff??'easy')==='hard'?1:0); const W=[['xstbd',3],['xport',2],['headon',2],['overtaking',1],['slow',1.2],['fleet',1.4]]; const tot=W.reduce((a,b)=>a+b[1],0);
+      roles=[]; for (let i=0;i<n;i++){ let r=Math.random()*tot; for (const [k,v] of W){ r-=v; if (r<=0){ roles.push(k); break; } } } if (roles.filter(r=>r==='fleet').length>1) roles[roles.lastIndexOf('fleet')]='xstbd'; }
+    roles.forEach((r,i)=>svSpawn(r, 50+i*12+rand(0,6)));
+    const names=[...new Set(roles)].map(r=>ROLE[r].n+(roles.filter(x=>x===r).length>1?' ×'+roles.filter(x=>x===r).length:'')).join(' · ');
+    banner('WAVE '+w, names, 2.8); sfx.beep(); hud.classList.remove('bump'); void hud.offsetWidth; hud.classList.add('bump');
+    say('조타수 정', w===1?'항사님, 우현에 선박 접근합니다! 레이더 확인 바랍니다.':`레이더에 새 물표 ${roles.length+(roles.includes('fleet')?1:0)}개 이상! ${names}.`, 4);
+    if (w>=4 && !SV.rain && Math.random()<0.3){ SV.rain={t0:G.t, dur:rand(12,20)*60}; G.fogTarget=0.5; toast('🌧 소나기 — 시정 저하','bad'); }
+    if (w>=10) unlock('wave10');
+    const gap=Math.max(10, 26-w*1.2)+rand(-2,2); SV.nextWave=G.t+gap*60;
+  }
+  const svActive = () => SV.list.filter(s=>!s.done);
+  const svDanger = () => SV.on && !SV.ended && SV.list.some(s=>!s.done && s.k && s.k.dist<4.2*NM && s.k.tcpa>0);
+  function svScore(){ if (!SV.on && !SV.ended) return 0; const h=((SV.endT??G.t)-SV.t0)/3600; const sf=clamp(0.4+0.6*Math.min(SV.minCPA,1),0.4,1); return Math.floor(h*300*sf*diffMul())+Math.floor(SV.pts); }
+  function svTick(){
+    if (G.mode==='survival' && !SV.on && !SV.ended && !G.missionDone){ svStart(); }
+    if (!SV.on || SV.ended) return;
+    const w=G.watch; if (w && w.kind==='survival') w.endT=G.t+8*3600;
+    const hrs=(G.t-SV.t0)/3600; if (hrs>=1) unlock('surv1'); if (hrs>=6) unlock('surv6');
+    const act=svActive().length;
+    if (G.t>=SV.nextWave && act<6) svWave();
+    if (act===0 && SV.nextWave-G.t>4*60) SV.nextWave=G.t+4*60;
+    if (SV.rain && G.t-SV.rain.t0>SV.rain.dur){ SV.rain=null; if (G.rev?.type!=='fog' && !heavy) G.fogTarget=1; }
+    for (const s of [...SV.list]){
+      const t=s.t; if (!targets.includes(t)){ SV.list.splice(SV.list.indexOf(s),1); continue; }
+      const k=cpaOf(t); s.k=k; const d=k.dist; s.minD=Math.min(s.minD,d);
+      if (s.done){ if (d>4.5*NM || G.t-s.doneT>30*60){ removeTarget(t); SV.list.splice(SV.list.indexOf(s),1); } continue; }
+      if (d<55){ svCollision(s); return; }
+      const eng = d<3.5*NM && k.tcpa>0;
+      if (eng){ s.eng=true; const dev=adiff(ship.heading,s.h0); s.maxDev=Math.max(s.maxDev,dev); s.minDev=Math.min(s.minDev,dev); if (d>2*NM) s.earlyDev=Math.max(s.earlyDev,Math.abs(dev)); if (ship.tele<s.tele0 && ship.speed<10) s.slowed=true;
+        if (SV.list.some(o=>o!==s && !o.done && GIVE.includes(o.role) && o.k && o.k.cpa<0.6*NM && o.k.dist<3.5*NM && o.k.tcpa>0)) s.excused=true; }
+      // 상대선 거동
+      if ((s.role==='xport'||s.role==='headon') && !s.altered && s.alterAt>0 && d<s.alterAt && k.tcpa>0){ s.altered=true; t.set=norm360(t.heading+(s.role==='headon'?rand(25,35):rand(35,55))); }
+      if (s.role==='xstbd' && !s.altered && d<0.55*NM && k.cpa<0.2*NM && k.tcpa>0){ s.altered=true; t.set=norm360(t.heading+40); }
+      if (s.role==='overtaking' && !s.altered && d<1.3*NM && k.cpa<0.3*NM && k.tcpa>0){ s.altered=true; const rb=adiff(bearing(t.pos.x-ship.pos.x,t.pos.z-ship.pos.z),ship.heading); t.set=norm360(t.heading+(rb>=0?20:-20)); }
+      if (s.role==='fleet' && G.t>s.wanderT){ s.wanderT=G.t+rand(3,6)*60; t.set=norm360(t.set+rand(-55,55)); t.speed=rand(0.3,2.4); }
+      // 선장 개입
+      if (!s.intervened && d<0.85*NM && k.cpa<0.22*NM && k.tcpa>0){ s.intervened=true; SV.conn++; setMode('AUTO'); ship.set=norm360(ship.heading+65); ship.tele=Math.min(ship.tele,3);
+        addRep(-12,'선장이 조선 인수 (충돌 위험)'); say('선장 박', SV.conn>=3?'더는 못 맡기겠다. 내가 선다. 3항사는 내려가!':`비켜! 내가 조선한다. 하드 스타보드! (${SV.conn}/3)`, 4);
+        if (SV.conn>=3){ svEnd('선장 조선 인수 3회'); return; } }
+      if ((s.eng && k.tcpa<0 && d>1.0*NM) || G.t-s.born>75*60) svResolve(s);
+    }
+    if (G.rep<20){ svEnd('신뢰도 20 미만 — 당직 교체'); return; }
+  }
+  function svResolve(s){
+    s.done=true; s.doneT=G.t; if (!s.eng || s.intervened){ return; }
+    const d=s.minD/NM; let n=0, why='', good=false;
+    const port=s.minDev<-12;
+    switch (s.role){
+      case 'xstbd': if (port){ n=-6; why='횡단 — 피항선이 좌현 변침 (규칙 15·17 위반)'; } else if (d>=0.5 && (s.maxDev>=15 || s.slowed)){ n=4; good=true; why='피항선 — 일찍·크게 우현 변침 (규칙 15·16)'; } else if (d>=0.5){ n=1; why='횡단선 통과 — 동작이 작았다'; } else { n=-6; why='근접 상황 (CPA '+d.toFixed(2)+'NM)'; } break;
+      case 'xport': if (port){ n=-6; why='유지선이 좌현 쪽 선박에 좌현 변침 (규칙 17(c) 위반)'; } else if (s.earlyDev>=15 && !s.excused){ n=-2; why='유지선 조기 변침 — 침로·속력 유지 의무 (규칙 17(a))'; } else if (d>=0.5){ n=4; good=true; why=s.maxDev>=15?'유지선 — 상대 미동작 확인 후 협력 동작 (규칙 17(b))':'유지선 — 침로·속력 유지 (규칙 17)'; } else { n=-6; why='근접 상황 (CPA '+d.toFixed(2)+'NM)'; } break;
+      case 'headon': if (s.minDev<-8){ n=-6; why='마주침 — 좌현 변침 (규칙 14 위반)'; } else if (s.maxDev>=10 && d>=0.4){ n=4; good=true; why='마주침 — 우현 변침 (규칙 14)'; } else if (d>=0.4){ n=1; why='마주침 통과 — 본선도 우현 변침했어야'; } else { n=-6; why='근접 상황 (CPA '+d.toFixed(2)+'NM)'; } break;
+      case 'overtaking': if (Math.max(s.maxDev,-s.minDev)<10 && !s.slowed){ n=3; good=true; why='피추월선 — 침로·속력 유지 (규칙 13·17)'; } else if (s.excused && d>=0.4){ n=1; why='추월선 통과 (다른 선박 피항 중)'; } else { n=-2; why='피추월선인데 불필요한 변침·감속 (규칙 17)'; } break;
+      case 'slow': if (d>=0.5){ n=4; good=true; why='추월선 — 넉넉히 비켜 추월 (규칙 13)'; } else { n=-6; why='저속선 근접 추월 (CPA '+d.toFixed(2)+'NM)'; } break;
+      case 'fleet': if (d>=0.5){ n=3; good=true; why='어로 종사선 피항 (규칙 18)'; } else { n=-6; why='어선 근접 — 어구 손상 위험'; } break;
+    }
+    SV.passed++; SV.minCPA=Math.min(SV.minCPA,d);
+    if (good){ SV.good++; const p=(40+60*Math.min(d,1.5))*(1+0.1*Math.min(combo+1,10))*diffMul(); SV.pts+=p; svPop('+'+fmt(p)); } else if (n<0) SV.bad++;
+    if (n) addRep(n, '['+s.t.id+'] '+why);
+  }
+  function svCollision(s){ removeTarget(s.t); SV.list.splice(SV.list.indexOf(s),1); addRep(-30,'충돌 사고'); banner('충돌!','해양사고 발생 — 해양안전심판원 회부',3); svEnd('충돌'); }
+  function svEnd(reason){ if (SV.ended) return; SV.ended=true; SV.endT=G.t; SV.reason=reason; SV.final=svScore();
+    const rec=ls.get('sgr_surv',{best:0}); SV.newBest = SV.final>(rec.best||0); if (SV.newBest){ rec.best=SV.final; rec.wave=SV.wave; rec.h=(SV.endT-SV.t0)/3600; ls.set('sgr_surv',rec); }
+    if (G.watch?.kind==='survival') G.watch=null;
+    if (reason!=='충돌') banner('당직 종료', reason, 3);
+    setTimeout(()=>{ if (G.mode==='survival') missionComplete(false); }, 2800);
+  }
+  // HUD
+  const hud = el('div','fsurv hidden',`<div class="fsv-top"><span id="fsvW">WAVE 0</span><b id="fsvS">0</b><span id="fsvC"></span></div><div class="fsv-sub" id="fsvSub"></div><div class="fsv-list" id="fsvL"></div>`);
+  const radC = el('canvas','fradar hidden',''); radC.width=radC.height=340; let radT=0;
+  const pop = el('div','fsvpop hidden','');
+  function svPop(txt){ pop.textContent=txt; pop.classList.remove('hidden','go'); void pop.offsetWidth; pop.classList.add('go'); }
+  function svHud(dt){
+    const show = SV.on && inGame(); hud.classList.toggle('hidden', !show); radC.classList.toggle('hidden', !show || !!G.panel || document.body.classList.contains('touch'));
+    if (!show) return;
+    radT-=dt; if (radT<=0 && !radC.classList.contains('hidden')){ radT=0.12; try { drawRadar(radC,false); } catch(_){} }
+    SV.hud-=dt; if (SV.hud>0) return; SV.hud=0.25;
+    const hrs=((SV.ended?SV.endT:G.t)-SV.t0)/3600, sc=SV.ended?SV.final:svScore();
+    $('fsvW').textContent='WAVE '+SV.wave; $('fsvS').textContent=fmt(sc); $('fsvC').textContent=combo>=2?'🔥×'+combo:'';
+    $('fsvSub').innerHTML=`생존 ${Math.floor(hrs)}:${String(Math.floor(hrs*60%60)).padStart(2,'0')} · 최소 CPA ${isFinite(SV.minCPA)?SV.minCPA.toFixed(2):'—'} · 선장 개입 <i class="fdots">${[0,1,2].map(i=>i<SV.conn?'●':'○').join('')}</i> · 최고 ${fmt(Math.max(SV.best,sc))}`;
+    const L=svActive().filter(s=>s.k && s.k.dist<6*NM).sort((a,b)=>(a.k.tcpa>0?a.k.tcpa:1e9)-(b.k.tcpa>0?b.k.tcpa:1e9)).slice(0,4);
+    $('fsvL').innerHTML=L.map(s=>{ const k=s.k, dg=k.cpa<0.5*NM && k.tcpa>0; return `<div class="${dg?'dg':''}"><b>${s.t.id}</b> ${ROLE[s.role].n} · ${pad3(k.brg)}° ${(k.dist/NM).toFixed(1)}NM · CPA ${(k.cpa/NM).toFixed(2)} · ${k.tcpa>0?Math.round(k.tcpa*TS/60)+'분':'통과'}</div>`; }).join('') || '<div class="calm">레이더 이상 없음 — 다음 웨이브 대기</div>';
+  }
+  // 추천 조치 (서바이벌 · 황천)
+  const _rec = recommend;
+  recommend = function(){
+    if (SV.on && !SV.ended){ const L=svActive().filter(s=>s.k && s.k.tcpa>0 && s.k.dist<4*NM && s.k.cpa<0.6*NM).sort((a,b)=>a.k.tcpa-b.k.tcpa); const s=L[0];
+      if (s){ setMode('AUTO'); const dev=adiff(ship.set,s.h0);
+        if (s.role==='overtaking'){ toast('추천: '+s.t.id+'는 추월선 — 본선은 침로·속력 유지!'); return; }
+        if (s.role==='xport'){ if (s.k.dist>1.4*NM){ toast('추천: '+s.t.id+' — 본선 유지선. 상대가 피할 때까지 침로·속력 유지 (규칙 17)'); return; } ship.set=norm360(Math.max(dev,60)+s.h0); ship.tele=Math.min(ship.tele,2); toast('추천: 상대가 안 피한다! 기관 정지 + 우현 대각도 변침 (규칙 17(b)) → '+pad3(ship.set)+'°'); return; }
+        const want={xstbd:40,headon:30,slow:30,fleet:40}[s.role]; if (dev<want) ship.set=norm360(s.h0+want); toast(`추천: ${s.t.id} ${ROLE[s.role].n} — 오른쪽으로 ${want}° → ${pad3(ship.set)}°`); return; } }
+    if (heavy && (!heavy.slowed || !heavy.eased)){ setMode('AUTO'); if (!heavy.slowed) ship.tele=Math.min(ship.tele,5); const rel=adiff(heavy.from, ship.heading); ship.set=norm360(heavy.from+(rel>=0?-25:25)); toast('추천: 반속으로 감속 + 파도를 선수 25° 방향에서 받기 → '+pad3(ship.set)+'°'); return; }
+    return _rec();
+  };
+  const _toggleFF = toggleFF;
+  toggleFF = function(){ if (svDanger() || heavy){ toast('지금은 시간 가속 불가'); G.ff=1; return; } return _toggleFF(); };
+  // 야간 등화 식별 (서바이벌)
+  HOOK.talk.push((id) => { if (!SV.on || SV.ended || id!=='ab' || !G.night) return false;
+    const map={xstbd:'crossing', headon:'headon', fleet:'fishing', slow:'stern'};
+    const s=svActive().filter(s=>map[s.role] && !s.ident && s.k && s.k.dist<4.5*NM).sort((a,b)=>a.k.dist-b.k.dist)[0]; if (!s) return false;
+    ask('조타수 정', `${s.t.id} 등화, 어떻게 보이십니까? (방위 ${pad3(s.k.brg)}°)`, LIGHT_Q.map(o=>({t:o.t, fn:()=>{ s.ident=true; if (o.k===map[s.role]){ addRep(3,'등화 식별 정확'); say('조타수 정','맞습니다. '+ROLE[s.role].how+'.'); } else { addRep(-3,'등화 오식별'); say('조타수 정','제가 보기엔 다릅니다. 정답: '+LIGHT_Q.find(x=>x.k===map[s.role]).t); } }})));
+    return true; });
+
+  /* ===== 6. 결과 화면 · 미션 기록 ===== */
+  const GR='SABCD';
+  let best = ls.get('sgr_best', {});
+  const NEXT = {day:'night', night:'anchor', anchor:'berth', berth:'survival', life:'party', party:'night', story:'survival', survival:'story'};
+  const starsOf = (r, ok) => { let s = r>=85?3:r>=70?2:r>=50?1:0; if (!ok) s=Math.min(s,1); return s; };
+  const starStr = n => '★'.repeat(n)+'☆'.repeat(3-n);
+  function runStats(){
+    const encs=runEncs.map(e=>e.minD/NM).concat(SV.list?[]:[]);
+    const all=[...encs]; if (isFinite(SV.minCPA??Infinity)) all.push(SV.minCPA);
+    const rec=G.log.filter(l=>l.why.includes('항해일지 기록')&&!l.why.includes('누락')).length, miss=G.log.filter(l=>l.why.includes('기록 누락')).length;
+    const avoid=runEncs.filter(e=>e.minD>=0.5*NM).length + (SV.good||0);
+    return {n:runEncs.length+(SV.passed||0), avoid, minCPA: all.length?Math.min(...all):null, logRate: rec+miss? Math.round(rec/(rec+miss)*100):null, emg:G.log.filter(l=>/MOB|화재|블랙아웃|윌리엄슨/.test(l.why)&&l.n>0).length};
+  }
+  const _mc = missionComplete;
+  missionComplete = function(ok, final){ const was=G.missionDone; _mc(ok, final); if (!was) enhanceEnding(ok, final); };
+  const enhanceEnding = safe((ok, final) => {
+    const c=$('endCard'); const id=G.mode; const r=G.rep; const grade = r>=88?'S':r>=75?'A':r>=60?'B':r>=45?'C':'D';
+    if (final) unlock('voyage'); if (G.done.brDone) unlock('allfast');
+    if (grade==='S' && id!=='survival' && ok!==false) unlock('grade_s');
+    const st=runStats(); let stars, prev=best[id], isBest=false, head='';
+    if (id==='survival'){
+      const sc=SV.final??svScore(); stars = sc>=5000?3:sc>=2500?2:sc>=800?1:0;
+      isBest=!prev || sc>(prev.score||0); if (isBest) best[id]={score:sc, stars};
+      const hrs=((SV.endT??G.t)-SV.t0)/3600;
+      head=`<div class="logo" style="font-size:clamp(34px,8vw,56px)"><em>SURVIVAL WATCH · ${SV.reason||'종료'}</em>서바이벌 워치</div>
+        <div class="fres"><div class="fres-score"><small>최종 점수</small><b>${fmt(sc)}</b>${isBest?'<i>NEW BEST!</i>':`<span>최고 ${fmt(prev?.score||0)}</span>`}</div>
+        <div class="fstars" data-n="${stars}">${[0,1,2].map(i=>`<i class="${i<stars?'on':''}" style="animation-delay:${0.25+i*0.28}s">★</i>`).join('')}</div></div>
+        <div class="fstat"><div><small>생존</small><b>${Math.floor(hrs)}시간 ${Math.floor(hrs*60%60)}분</b></div><div><small>웨이브</small><b>${SV.wave}</b></div><div><small>통과 선박</small><b>${SV.passed} <em>(정답 ${SV.good})</em></b></div>
+        <div><small>최소 CPA</small><b>${isFinite(SV.minCPA)?SV.minCPA.toFixed(2)+'NM':'—'}</b></div><div><small>최대 콤보</small><b>×${SV.maxCombo||0}</b></div><div><small>선장 개입</small><b>${SV.conn}/3</b></div></div>`;
+      c.querySelector('.logo')?.remove(); const gr=c.querySelector('.grade')?.parentElement; if (gr) gr.remove();
+      c.insertAdjacentHTML('afterbegin', head);
+    } else {
+      stars=starsOf(r, ok!==false);
+      const pg=prev?GR.indexOf(prev.grade):9; isBest = !prev || GR.indexOf(grade)<pg || (GR.indexOf(grade)===pg && stars>(prev.stars||0));
+      if (isBest) best[id]={grade, stars};
+      const row=c.querySelector('.grade')?.parentElement;
+      const html=`<div class="fres"><div class="fstars" data-n="${stars}">${[0,1,2].map(i=>`<i class="${i<stars?'on':''}" style="animation-delay:${0.25+i*0.28}s">★</i>`).join('')}</div>
+        <div class="fres-best">${isBest?'<i>최고 기록 갱신!</i>':`최고 기록 <b>${prev.grade}</b> ${starStr(prev.stars||0)}`}</div></div>
+        ${final?`<div class="fpay"><b>세계로호, 목포신항 3번 선석 올 패스트.</b><br>이틀간의 첫 항차를 무사히 마쳤다. 선장이 항해일지 마지막 줄에 서명한다 — <i>"3항사 ${grade==='S'||grade==='A'?'우수':'성실'}. 다음 항차도 함께."</i></div>`:''}
+        <div class="fstat"><div><small>조우 · 안전 피항</small><b>${st.n}회 · ${st.avoid}회</b></div><div><small>최소 CPA</small><b>${st.minCPA!=null?st.minCPA.toFixed(2)+'NM':'—'}</b></div><div><small>일지 기록률</small><b>${st.logRate!=null?st.logRate+'%':'—'}</b></div>
+        <div><small>비상 대응</small><b>${st.emg}건</b></div><div><small>최대 콤보</small><b>×${maxCombo}</b></div><div><small>획득 업적</small><b>${runGot.length}개</b></div></div>`;
+      if (row) row.insertAdjacentHTML('afterend', html); else c.insertAdjacentHTML('afterbegin', html);
+    }
+    ls.set('sgr_best', best);
+    if (runGot.length) c.querySelector('.logl')?.insertAdjacentHTML('beforebegin', `<div class="fgotrow">${runGot.map(k=>{ const a=ACH.find(x=>x.id===k); return `<span title="${a.d}">${a.i} ${a.n}</span>`; }).join('')}</div>`);
+    const nx=NEXT[id]; const menu=c.querySelector('.menu');
+    if (menu && nx && MISSIONS[nx]){ menu.querySelector('.pri')?.classList.remove('pri'); menu.insertAdjacentHTML('afterbegin', `<button class="pri" id="fNext">다음 미션 추천 <small>${nx==='story'?'스토리 — 이틀간의 첫 항차':MISSIONS[nx].title+' — '+MISSIONS[nx].sub.split('·')[0].trim()}</small></button>`); $('fNext').onclick=()=>{ $('ending').classList.add('hidden'); showIntro(nx); }; }
+    if (menu) menu.insertAdjacentHTML('beforeend', `<button id="fEndAch">🏆 도전 과제 · 도감 <small>${Object.keys(got).length}/${ACH.length}</small></button>`); $('fEndAch') && ($('fEndAch').onclick=()=>openAch('ach'));
+    setTimeout(()=>{ for (let i=0;i<stars;i++) setTimeout(()=>snd.star(i), 250+i*280); }, 0);
+    refreshMenu();
+  });
+  // 타이틀 메뉴: 서바이벌 · 업적 버튼 · 최고 기록
+  const menu=$('menu');
+  { const b=document.createElement('button'); b.dataset.m='survival'; b.innerHTML='🌊 서바이벌 워치 <small>무한 당직 · 웨이브</small>'; b.onclick=()=>showIntro('survival'); menu.querySelector('[data-m="life"]').before(b);
+    const a=document.createElement('button'); a.id='fMenuAch'; a.className='fmach'; a.onclick=()=>openAch('ach'); menu.append(a); }
+  function refreshMenu(){
+    menu.querySelectorAll('[data-m]').forEach(b=>{ const sm=b.querySelector('small'); if (!sm) return; if (sm.dataset.base==null) sm.dataset.base=sm.textContent; const m=b.dataset.m, rec=best[m];
+      let tag=''; if (m==='survival'){ const sv=ls.get('sgr_surv',{best:0}); if (sv.best) tag=`최고 ${fmt(sv.best)}점`; } else if (rec) tag=`최고 ${rec.grade} ${starStr(rec.stars||0)}`;
+      sm.innerHTML = sm.dataset.base.replace(/</g,'&lt;') + (tag?` <b class="fbest">${tag}</b>`:''); });
+    $('fMenuAch').innerHTML=`🏆 도전 과제 · 바다 도감 <small>${Object.keys(got).length}/${ACH.length} · 도감 ${Object.keys(dex).length}/${DEX.length}</small>`;
+  }
+  const _showTitle = showTitle;
+  showTitle = function(){ _showTitle(); refreshMenu(); };
+  const _phoneT = togglePhone;
+  togglePhone = function(){ _phoneT(); const ph=$('phone'); if (ph.classList.contains('hidden')) return;
+    const box=document.createElement('div'); box.className='mgbtns';
+    box.innerHTML=`<button id="fPhAch">🏆 도전 과제 ${Object.keys(got).length}/${ACH.length} · 도감</button>`+(SV.on&&!SV.ended?`<div class="hint" style="width:100%">서바이벌: WAVE ${SV.wave} · 점수 ${fmt(svScore())} · 콤보 ×${combo}</div>`:'');
+    ph.querySelector('.sched')?.before(box); $('fPhAch').onclick=()=>openAch('ach'); };
+
+  /* ===== 7. 템포: 자동 빨리감기 안내 · 당직 루틴 넛지 ===== */
+  let ffPrev=1, ffStable=0, ffShown=1, ffLast=0, idle=0, nudgeCD=25, nudgeK=0;
+  const nudge=el('div','fnudge hidden','');
+  function ffTick(dt){
+    if (!inGame() || G.paused){ return; }
+    const f=G.curFF||1; if (f!==ffPrev){ ffPrev=f; ffStable=0; } else ffStable+=dt;
+    if (ffStable>0.8 && f!==ffShown){ const now=performance.now(); ffShown=f; const evt = f>1 || G.enc || G.emg || G.rev || svDanger() || heavy || G.bnwas?.alarm; if (evt && now-ffLast>3000){ ffLast=now; ffPill.innerHTML = f>1 ? '⏩ 조용한 바다 — 시간 빨리감기 ×'+f : '▶ 정상 속도 — 상황 발생'; ffPill.className='fffpill '+(f>1?'fast':'norm'); void ffPill.offsetWidth; ffPill.classList.add('go'); } }
+  }
+  const TASKS = [
+    {k:'fix', n:'위치 확인 (Position fixing)', d:'GPS 위치를 레이더 두 물표 거리로 대조해 해도에 기입하자', go:()=>openFix()},
+    {k:'wx', n:'기상 관측 기록', d:'바다 상태를 보고 보퍼트 풍력 계급을 판정해 일지에 적자', go:()=>openWx()},
+  ];
+  function nudgeTick(dt){
+    const w=G.watch; const onW=w?.relieved && !w.handed && !w.cancelled;
+    const quiet = onW && inGame() && !G.paused && !G.modal && !G.panel && !G.enc && !G.emg && !G.rev && !G.binoc && player.area==='bridge' && !G.bnwas?.alarm && !svDanger() && !tipVisible();
+    if (!nudge.classList.contains('hidden')){ nudge._t-=dt; if (nudge._t<=0 || (!quiet && !G.paused)) hideNudge(); return; }
+    nudgeCD-=dt; idle = quiet ? idle+dt : 0;
+    if (idle>10 && nudgeCD<=0){ idle=0; nudgeCD=75; const T=TASKS[nudgeK++%TASKS.length];
+      nudge.innerHTML=`<small>🧭 당직 루틴 (선택)</small><b>${T.n}</b><span>${T.d}</span><div><button class="pri" id="fNgo">해 보기</button><button id="fNno">나중에</button></div>`;
+      nudge._t=22; nudge.classList.remove('hidden'); try { tone(990,0.08,'sine',0.05); } catch(_){}
+      $('fNgo').onclick=()=>{ hideNudge(); T.go(); }; $('fNno').onclick=hideNudge; }
+  }
+  function hideNudge(){ nudge.classList.add('hidden'); }
+  function openFix(){
+    const el2=$('mg'); const A={n:'갈매기섬 등대', x:-1.6+rand(-0.4,0.4), y:1.5+rand(-0.3,0.3)}, B={n:'북곶 끝단', x:1.9+rand(-0.4,0.4), y:0.9+rand(-0.3,0.3)};
+    const S={x:rand(-0.3,0.3), y:-0.9+rand(-0.2,0.2)}; const rA=Math.hypot(A.x-S.x,A.y-S.y), rB=Math.hypot(B.x-S.x,B.y-S.y);
+    const bA=norm360(Math.atan2(A.x-S.x,A.y-S.y)/D2R);
+    // 두 거리원의 두 교점: 하나는 진짜, 하나는 거울상
+    const dx=B.x-A.x, dy=B.y-A.y, dd=Math.hypot(dx,dy), a=(rA*rA-rB*rB+dd*dd)/(2*dd), h=Math.sqrt(Math.max(0,rA*rA-a*a)); const mx=A.x+a*dx/dd, my=A.y+a*dy/dd;
+    const P1={x:mx+h*dy/dd,y:my-h*dx/dd}, P2={x:mx-h*dy/dd,y:my+h*dx/dd}; const real=Math.hypot(P1.x-S.x,P1.y-S.y)<Math.hypot(P2.x-S.x,P2.y-S.y)?P1:P2, mirror=real===P1?P2:P1;
+    const decoy={x:S.x+rand(0.35,0.5)*(Math.random()<.5?1:-1), y:S.y+rand(-0.45,-0.3)};
+    const gpsBad=Math.random()<0.4; const gps={x:S.x+(gpsBad?rand(0.45,0.6):rand(-0.04,0.04)), y:S.y+(gpsBad?rand(0.25,0.4):rand(-0.04,0.04))};
+    const cands=[real,mirror,decoy].sort(()=>Math.random()-0.5); let step=0, chose=null;
+    const render=()=>{ el2.innerHTML=`<div class="ph"><b>위치 확인</b><span>레이더 거리 2개로 선위 결정 → GPS 대조</span><button data-x>닫기</button></div>
+      <canvas id="fFixC" width="520" height="300" style="width:100%;border-radius:6px;background:#e9e3cf"></canvas>
+      <div class="kv"><span>레이더 VRM</span><b>${A.n} ${rA.toFixed(1)}NM (방위 ${pad3(bA)}°) · ${B.n} ${rB.toFixed(1)}NM</b></div>
+      <p class="hint" id="fFixQ">${step===0?'두 거리원(점선)이 만나는 곳 중 <b>등대가 방위 '+pad3(bA)+'°로 보이는</b> 점이 본선 위치다. 몇 번일까? (1–3)':'레이더 선위(✚)와 GPS(◎)를 비교하면?'}</p>
+      <div class="mgbtns" id="fFixB"></div>`;
+      el2.querySelector('[data-x]').onclick=()=>closePanel(); draw(); const bx=el2.querySelector('#fFixB');
+      const btn=(t,fn,pri)=>{ const b=document.createElement('button'); b.textContent=t; if (pri) b.className='pri'; b.onclick=fn; bx.append(b); };
+      if (step===0) cands.forEach((p,i)=>btn((i+1)+'번', ()=>{ chose=p; step=1; if (p===real){ toast('정확한 선위!','good'); } else { addRep(-1,'선위 결정 오류 — 거리원 교점 확인'); toast('아쉽다 — 정답은 '+(cands.indexOf(real)+1)+'번','bad'); } render(); }));
+      else { btn('일치 — 일지에 GPS 위치 기입', ()=>answer(false)); btn('불일치 — GPS 이상, 레이더 선위 기입 · 선장 보고', ()=>answer(true)); }
+    };
+    const answer=(saysBad)=>{ if (saysBad===gpsBad){ addRep(chose===real?3:1, '위치 확인 — GPS·레이더 대조 정확'); say('나 (3항사)', gpsBad?'GPS가 0.5마일 넘게 튄다. 레이더 선위로 기입하고 선장님께 보고하자.':'GPS와 레이더 선위 일치. 위치 기입 완료.'); }
+      else { addRep(-1,'GPS 오차 판단 실수'); say('조타수 정', gpsBad?'항사님, GPS가 레이더 위치랑 꽤 다른데요?':'둘이 거의 같은 위치 같습니다, 항사님.'); } closePanel(); };
+    const draw=()=>{ const cv=el2.querySelector('#fFixC'), x=cv.getContext('2d'), W=cv.width, H=cv.height, sc=78, ox=W/2, oy=H/2+20; const P=p=>[ox+p.x*sc, oy-p.y*sc];
+      x.fillStyle='#e9e3cf'; x.fillRect(0,0,W,H); x.strokeStyle='rgba(60,90,120,.18)'; for (let i=0;i<W;i+=26){ x.beginPath(); x.moveTo(i,0); x.lineTo(i,H); x.stroke(); } for (let i=0;i<H;i+=26){ x.beginPath(); x.moveTo(0,i); x.lineTo(W,i); x.stroke(); }
+      x.fillStyle='#c9b98a'; for (const L of [A,B]){ const [X,Y]=P(L); x.beginPath(); x.arc(X,Y+10,24,0,7); x.fill(); }
+      x.setLineDash([6,5]); x.strokeStyle='#b03a2e'; x.lineWidth=2; for (const [L,r] of [[A,rA],[B,rB]]){ const [X,Y]=P(L); x.beginPath(); x.arc(X,Y,r*sc,0,7); x.stroke(); } x.setLineDash([]);
+      x.font='bold 14px "Noto Sans KR",sans-serif'; x.textAlign='center'; for (const L of [A,B]){ const [X,Y]=P(L); x.fillStyle='#1d2a36'; x.beginPath(); x.moveTo(X,Y-9); x.lineTo(X+6,Y+5); x.lineTo(X-6,Y+5); x.fill(); x.fillText(L.n,X,Y-14); }
+      cands.forEach((p,i)=>{ const [X,Y]=P(p); x.fillStyle=step===1&&p===real?'#1f7a3e':'#2a5bb8'; x.beginPath(); x.arc(X,Y,11,0,7); x.fill(); x.fillStyle='#fff'; x.fillText(String(i+1),X,Y+5); });
+      if (step===1){ const [X,Y]=P(real); x.strokeStyle='#1f7a3e'; x.lineWidth=3; x.beginPath(); x.moveTo(X-14,Y); x.lineTo(X+14,Y); x.moveTo(X,Y-14); x.lineTo(X,Y+14); x.stroke();
+        const [gx,gy]=P(gps); x.strokeStyle='#8a2be2'; x.lineWidth=2.5; x.beginPath(); x.arc(gx,gy,9,0,7); x.stroke(); x.beginPath(); x.arc(gx,gy,3,0,7); x.stroke(); x.fillStyle='#5a1a9a'; x.fillText('GPS',gx+26,gy+5); }
+      x.fillStyle='#1d2a36'; x.textAlign='left'; x.fillText('N ↑   1눈금 ≈ 0.33NM',10,H-10); };
+    openPanel({name:'fix', el:el2, open:render, key(e){ if (/^[1-3]$/.test(e.key) && step===0){ el2.querySelectorAll('#fFixB button')[+e.key-1]?.click(); return true; } }});
+  }
+  const BFT = [[3,'큰 잔물결. 물마루가 부서지기 시작하고 흰 물결이 드문드문 · 파고 약 0.6m'],[4,'작은 파도. 흰 물결이 꽤 많아진다 · 파고 약 1m'],[5,'중간 파도. 흰 물결이 많고 물보라가 조금 · 파고 약 2m'],[6,'큰 파도가 생기기 시작. 흰 물마루가 넓게 퍼지고 물보라 · 파고 약 3m'],[7,'바다가 부풀고, 부서진 파도의 흰 거품이 바람 방향으로 줄지어 날린다 · 파고 약 4m'],[8,'물마루가 부서져 물보라가 날리고 거품 줄무늬가 뚜렷 · 파고 약 5.5m']];
+  function openWx(){
+    const el2=$('mg'); const q = heavy ? BFT[5] : BFT[Math.floor(rand(0,4))]; const opts=[q[0]-1,q[0],q[0]+1].sort(()=>Math.random()-0.5);
+    el2.innerHTML=`<div class="ph"><b>기상 관측</b><span>항해일지 · 풍력 계급 (Beaufort)</span><button data-x>닫기</button></div>
+      <p class="lead" style="color:var(--ink)">창밖 바다: <b>${q[1]}</b></p><p class="hint">이 바다 상태는 보퍼트 풍력 계급 몇일까?</p><div class="mgbtns" id="fWxB"></div>`;
+    el2.querySelector('[data-x]').onclick=()=>closePanel();
+    const bx=el2.querySelector('#fWxB'); opts.forEach(n=>{ const b=document.createElement('button'); b.textContent='풍력 '+n; b.onclick=()=>{ if (n===q[0]){ addRep(1,'기상 관측 기록 (보퍼트 풍력 계급)'); say('항해일지',`${hhmm(G.t)} 풍력 ${n}, ${q[1].split('·')[1].trim()}. 기압 1012hPa.`); } else { toast('아쉽다 — 풍력 '+q[0]+'이 맞다','bad'); } closePanel(); }; bx.append(b); });
+    openPanel({name:'wx', el:el2});
+  }
+
+  /* ===== 상태 관찰 (HOOK) ===== */
+  let watchEncs=[], runEncs=[], lastEnc=null, lastWatch=null, lastPhase=null;
+  HOOK.tick.push(safe((dt, sdt, dtg) => {
+    if (G.enc && G.enc!==lastEnc){ lastEnc=G.enc; watchEncs.push(G.enc); runEncs.push(G.enc); dexAdd(G.enc.type==='crossing'?'crossing':G.enc.type); }
+    if (G.watch!==lastWatch){ if (G.watch && !lastWatch) watchEncs=[]; lastWatch=G.watch; }
+    const R=G.rev; if (R){ if (['whale','dolphins','debris','fog','vhf','heavy'].includes(R.type)) dexAdd(R.type); if (R.type==='whale' && R.seen) unlock('whale'); if (R.type==='dolphins' && R.seen) unlock('dolphin'); }
+    if (lastPhase==='party' && G.phase!=='party' && G.party?.attended && G.party.drinks===0) unlock('cider'); lastPhase=G.phase;
+    for (const t of targets){ const d=t.pos.distanceTo(ship.pos); if (!t._fnm && d<0.3*NM && d>=55){ t._fnm=true; nearMiss(t); } }
+    heavyTick(dtg); svTick();
+  }));
+  HOOK.busy.push(() => svDanger() || (!!heavy && !(heavy.slowed && heavy.eased && heavy.secured && heavy.reported)));
+  HOOK.objective.push(() => {
+    const w=G.watch; const logDue = w?.relieved && !w.handed && (G.t%3600)/60<=20 && !w.logs[Math.floor(G.t/3600)];
+    if (SV.on && !SV.ended){ const L=svActive().filter(s=>s.k && s.k.tcpa>0 && s.k.dist<4*NM).sort((a,b)=>(a.k.cpa<0.5*NM?0:1)-(b.k.cpa<0.5*NM?0:1) || a.k.tcpa-b.k.tcpa); const s=L[0];
+      if (s && s.k.cpa<0.6*NM && !G.bnwas?.alarm) return {t:`⚠ ${s.t.id} ${ROLE[s.role].n} → ${ROLE[s.role].how}`, s:`CPA ${(s.k.cpa/NM).toFixed(2)}NM · TCPA ${Math.round(s.k.tcpa*TS/60)}분 · 콘솔(E) 💡추천 조치 · 위험 물표 ${L.filter(o=>o.k.cpa<0.5*NM).length}척`, m:{area:'bridge',x:0,s:-40.3}}; }
+    if (G.bnwas?.alarm || logDue) return null;
+    if (heavy){ const R=heavy; const ck=(b,t)=>(b?'✓':'☐')+t; return {t:'🌊 황천! 감속·변침으로 횡요 줄이기', s:`${ck(R.slowed,'감속')} · ${ck(R.eased,'파도 선수로')} · ${ck(R.secured,'비품 고박')} · ${ck(R.reported,'선장 보고(전화)')} · 횡요 ±${(0.022*(G.rollK||1)/D2R).toFixed(0)}°`, m: !R.secured&&R.slowed&&R.eased ? {area:'bridge',x:GEAR_AT[0],s:GEAR_AT[1]} : (!R.reported&&R.slowed&&R.eased ? {area:'bridge',x:-7.5,s:-43} : {area:'bridge',x:0,s:-40.3})}; }
+    if (SV.on && !SV.ended && !G.rev) return {t:'서바이벌 워치 — 다음 웨이브 대기', s:`WAVE ${SV.wave+1}까지 약 ${Math.max(0,Math.round((SV.nextWave-G.t)/60))}분 · 정시 일지 · 밤엔 조타수에게 등화 보고`, m:{area:'bridge',x:0,s:-40.3}};
+    return null;
+  });
+  HOOK.frame.push(safe((dt) => {
+    // 근접 시 슬로모션 표시 · 황천 하늘 · 비 · 물보라 · HUD
+    const k=heavyK(); const rk=Math.max(k, SV.rain?0.55:0);
+    if (k>0){ const dk=new THREE.Color(0x1e242b), gy=new THREE.Color(0x353c44); skyU.top.value.lerp(dk,0.8*k); skyU.hor.value.lerp(gy,0.8*k); scene.fog.color.lerp(gy,0.8*k); renderer.toneMappingExposure*=1-0.2*k; seaU.uFogColor.value.copy(scene.fog.color);
+      seaU.uDeep.value.lerp(new THREE.Color(0x0b1a1c),0.6*k); seaU.uSky.value.lerp(new THREE.Color(0x3a4248),0.6*k); sun.intensity*=1-0.65*k; hemi.intensity*=1-0.35*k; seaU.uSunCol.value.multiplyScalar(1-0.8*k); skyU.sunCol.value.multiplyScalar(1-0.9*k); stars.material.opacity*=1-k; }
+    drawRain(inGame()?rk:0, G.paused?0:dt); updSpray(G.paused?0:dt, inGame()?k:0); windSet(inGame()?k:0);
+    if (heavy && gear.visible){ const roll=shipG.rotation.z; const sec=heavy.secured; gear.position.set(GEAR_AT[0]+(sec?0:clamp(roll*14,-0.9,0.9)), DECK+10.1, -GEAR_AT[1]); gear.rotation.y=sec?0:roll*3; }
+    // 던지기 미스 감시 (히빙라인 원샷)
+    if (G.panel?.name==='throw'){ if (G.panel!==heaveP){ heaveP=G.panel; heaveMiss=false; } else if (G.rep<heaveRep && G.log.length===heaveLog) heaveMiss=true; heaveRep=G.rep; heaveLog=G.log.length; }
+    svHud(dt); ffTick(dt); nudgeTick(dt); dexFlush(dt);
+    if (!inGame()) { comboPill.classList.add('hidden'); }
+  }));
+  HOOK.reset.push(() => { if (heavy) heavy.aborted=true; heavy=null; G.rollK=G.pitchK=G.heaveK=1; gear.visible=false; SV={on:false, ended:false}; hud.classList.add('hidden'); radC.classList.add('hidden');
+    setCombo(0); maxCombo=0; runGot=[]; runEncs=[]; watchEncs=[]; lastEnc=null; lastWatch=null; lastPhase=null; hideNudge(); idle=0; nudgeCD=25; slowT=0; });
+  // 슬로모션: 근접 순간 시간 흐름을 잠깐 늦춘다
+  const _sim = simulate;
+  simulate = function(dt){ if (slowT>0){ slowT-=dt; dt*=0.35; } _sim(dt); };
+
+  /* ===== 미션 · 브리핑 · 팁 등록 ===== */
+  MISSIONS.survival = {groups:['survival'], t:at(1,19,40), area:['bridge',1.6,-43.8,0], title:'서바이벌 워치', sub:'무한 당직 · 충돌·선장 개입 3회·신뢰도 20 미만이면 종료'};
+  BRIEF.survival = {h:'서바이벌 워치 · 끝나지 않는 당직', b:'<b>목표</b> 혼잡 수역에서 최대한 오래, 안전하게 버티기<br><br>• 통항선이 <b>웨이브</b>로 몰려온다: 횡단선 · 마주치는 배 · 추월선 · 어선단<br>• 규칙대로 피하고 CPA 0.5마일 이상 → <b>점수 + 연속 판단 콤보</b><br>• <b>충돌</b> · <b>선장 조선 인수 3회</b> · <b>신뢰도 20 미만</b>이면 당직 종료<br>• 밤에는 조타수에게 등화 보고, 정시 일지 · BNWAS · 안개 · 황천도 챙길 것<br><br>점수 = 생존 시간 × 안전도(최소 CPA) + 정답 콤보'};
+  Object.assign(TIPS_TXT, {
+    heavy:['황천 (거친 바다)','바람과 파도가 커지면 배가 크게 <b>옆으로 흔들립니다(횡요)</b>.<br><br>① 텔레그래프를 <b>반속 이하</b>로 감속<br>② 파도를 <b>선수 20~30° 방향</b>에서 받도록 변침 → 횡요 감소<br>③ 선교 바닥의 <b>굴러다니는 비품 고박</b><br>④ 선내 전화로 <b>선장 보고</b>'],
+    surv:['서바이벌 워치','통항선이 여러 척 동시에 옵니다. 콘솔(E)의 레이더에서 <b>빨간 점</b>(CPA 0.5마일 미만)을 먼저 처리하세요.<br><br>• 오른쪽에서 오는 배·정면·앞의 저속선·어선 → <b>내가 우현으로 피함</b><br>• 왼쪽에서 오는 배·뒤에서 추월하는 배 → <b>나는 유지</b><br>• 💡 추천 조치는 가장 급한 물표 기준'],
+  });
+  setTimeout(refreshMenu, 0);
+  const api = { errs, ACH, DEX, unlock, openAch, closeAch, get SV(){ return SV; }, svSpawn:(r,T=60)=>svSpawn(r,T), svWave, svScore, svEnd, get combo(){ return combo; }, get heavy(){ return heavy; }, openFix, openWx, get got(){ return got; }, nearMiss, resetSave(){ got={}; dex={}; best={}; lstreak=0; ['sgr_ach','sgr_dex','sgr_best','sgr_surv','sgr_lstreak'].forEach(k=>{ try{ localStorage.removeItem(k); }catch(_){} }); refreshMenu(); }, get nudge(){ return nudge; }, set nudgeCD(v){ nudgeCD=v; }, set idle(v){ idle=v; }, complete:(ok,final)=>missionComplete(ok,final), rep:(n,w)=>addRep(n,w) };
+  Promise.resolve().then(()=>{ if (window.__game) window.__game.F = api; });
+  return api;
+})();
 /* ---------- [/모듈 F] ---------- */
 
 /* ============================ 메인 루프 ============================ */
@@ -2026,9 +2619,9 @@ function updateShip(dt){
     ship.pos.addScaledVector(fwd(ship.heading), ship.speed*KN*dt);
   }
   const tt=G.t/TS;
-  shipG.position.set(ship.pos.x, Math.sin(tt*0.7)*0.25, ship.pos.z);
-  const roll = (ship.anchored||ship.auto)?0.006:0.022;
-  shipG.rotation.set(Math.sin(tt*0.53)*0.006, -ship.heading*D2R, Math.sin(tt*0.41)*roll - ship.rot*0.004);
+  shipG.position.set(ship.pos.x, Math.sin(tt*0.7)*0.25*(G.heaveK??1), ship.pos.z);
+  const roll = ((ship.anchored||ship.auto)?0.006:0.022)*(G.rollK??1); // rollK/pitchK/heaveK: 황천 배율 ([모듈 F])
+  shipG.rotation.set(Math.sin(tt*0.53)*0.006*(G.pitchK??1), -ship.heading*D2R, Math.sin(tt*0.41)*roll - ship.rot*0.004);
   shipG.userData.scanner.rotation.y += dt*2.2; shipG.userData.scanner2.rotation.y -= dt*1.6;
   const w=shipG.userData.wake, sp=Math.max(0,ship.speed); w.scale.set(18+sp, 1, 30+sp*14); w.position.z = 58 + (30+sp*14)/2; w.material.opacity = clamp(sp/10,0,0.8); w.visible=sp>0.4;
   shipG.userData.bowWave.material.opacity = clamp(sp/14,0,0.5);
