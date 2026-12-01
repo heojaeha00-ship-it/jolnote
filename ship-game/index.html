@@ -128,12 +128,48 @@ body.touch .bar i{width:60px}
 body.emg::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:3;box-shadow:inset 0 0 120px rgba(255,40,30,.55);animation:emgp 1s ease-in-out infinite}
 @keyframes emgp{50%{box-shadow:inset 0 0 40px rgba(255,40,30,.25)}}
 .mode{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:8px 0}.mode button.on{background:var(--sea);color:#04161a;border-color:var(--sea);font-weight:700}
-#handRow{grid-template-columns:repeat(5,1fr)}
 .recbtn{width:100%;margin-top:8px;background:rgba(242,181,68,.15);border-color:var(--brass);font-weight:700}
 .emgbtn{width:100%;margin-top:8px;background:#c0261c;border-color:#ff5d52;font-weight:700;animation:emgp2 .8s infinite}
 @keyframes emgp2{50%{background:#7a140e}}
 #autoff{font-family:var(--f-mono);font-size:12px;color:var(--sea)}
 @media (prefers-reduced-motion:reduce){.toast,#banner.show{animation:none}}
+/* [모듈 A] 조타 구두 명령 · 난이도 */
+#aPad{display:grid;gap:6px;margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
+#aPad .aStat{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--dim);font-family:var(--f-mono)}
+#aPad .aStat b{color:var(--ink);font-variant-numeric:tabular-nums}
+#aPad .aStat #aHm{flex:1;text-align:right;color:var(--sea)}
+#aPad .aStat #aHm.no{color:var(--danger)}
+.aBar{position:relative;height:16px;border-radius:4px;background:rgba(255,255,255,.07);overflow:hidden}
+.aBar::after{content:'';position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:rgba(255,255,255,.5)}
+.aBar i{position:absolute;top:3px;bottom:3px;left:50%;width:0;background:#5dff9b}
+.aBar i.p{background:#ff6a55}
+.aBar b{position:absolute;top:0;bottom:0;width:4px;margin-left:-2px;background:var(--brass);box-shadow:0 0 6px var(--brass)}
+.aBar span{position:absolute;top:0;font-size:10px;line-height:16px;color:var(--dim);font-family:var(--f-mono)}
+.aHelm{display:grid;grid-template-columns:repeat(9,1fr);gap:3px}
+.aHelm button,.aRow button{padding:4px 2px;min-height:44px;font-size:12px;line-height:1.15;font-weight:700}
+.aHelm button small,.aRow button small{display:block;font-weight:400;font-size:10px;color:var(--dim)}
+.aHelm button.p{background:rgba(255,80,60,.16);border-color:rgba(255,106,85,.55)}
+.aHelm button.s{background:rgba(60,220,120,.14);border-color:rgba(93,255,155,.5)}
+.aHelm button.m{background:rgba(242,181,68,.16);border-color:var(--brass)}
+.aHelm button.on{outline:2px solid #fff;outline-offset:-2px}
+.aRow{display:grid;grid-template-columns:1fr 1.6fr 1fr;gap:4px;align-items:stretch}
+.aRow.r3{grid-template-columns:1fr 1fr 1fr 1fr}
+.aCrs{display:grid;grid-template-columns:1fr 1fr 1.3fr 1fr 1fr;gap:2px;align-items:center}
+.aCrs button{min-height:44px;padding:2px;font-family:var(--f-mono);font-size:12px}
+.aCrs b{text-align:center;font-family:var(--f-mono);font-size:18px;color:var(--brass)}
+.aRow button.on{background:var(--sea);color:#04161a;border-color:var(--sea)}
+#aAdv{font-size:13px;line-height:1.5;color:var(--brass);background:rgba(242,181,68,.08);border-left:3px solid var(--brass);padding:6px 8px;border-radius:4px}
+#aAdv:empty{display:none}
+.mode button small{display:block;font-size:10px;color:inherit;opacity:.75;font-family:var(--f-mono)}
+#aDiff{display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:4px;align-items:center}
+#aDiff>span{font-size:13px;color:var(--dim);padding-right:6px}
+#aDiff button{padding:6px 4px;font-size:14px;font-weight:700;line-height:1.2}
+#aDiff button small{display:block;font-size:10px;font-weight:400;color:var(--dim)}
+#aDiff button.on{background:var(--sea);color:#04161a;border-color:var(--sea)}
+#aDiff button.on small{color:#04161a}
+.aBadge{display:inline-block;margin-left:-6px;align-self:flex-start;background:#c0261c;color:#fff;font-weight:700;font-size:14px;padding:3px 8px;border-radius:4px;letter-spacing:.1em}
+@media (max-width:620px){.aHelm button{font-size:10px;padding:3px 0}.aHelm button small{font-size:9px}.aRow.r3{grid-template-columns:1fr 1fr}}
+/* [/모듈 A] */
 </style>
 <!--HEAD-END-->
 </head>
@@ -172,7 +208,6 @@ body.emg::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:3;
       <div class="kv"><span>레이더 거리</span><b>8 NM · 링 2 NM</b></div>
       <div class="mode"><button id="mAuto">AUTO 오토파일럿</button><button id="mHand">HAND 수동 조타</button></div>
       <div class="btnrow" id="setRow"><button data-c="-10">◀ 10</button><button data-c="-1">◀ 1</button><button data-c="1">1 ▶</button><button data-c="10">10 ▶</button></div>
-      <div class="btnrow" id="handRow" hidden><button data-h="-20">좌 20</button><button data-h="-10">좌 10</button><button data-h="0">미드십</button><button data-h="10">우 10</button><button data-h="20">우 20</button></div>
       <div class="tele" id="tele"></div>
       <button class="emgbtn" id="emgBtn" hidden></button>
       <button class="recbtn" id="recBtn">💡 추천 조치 (R)</button>
@@ -631,6 +666,7 @@ function makePerson(o){
   if (o.rank){ for (const x of [-0.27,0.27]) { mk(new THREE.BoxGeometry(0.14,0.03,0.24),M.black,g,x,1.64,0); for (let i=0;i<o.rank;i++) mk(new THREE.BoxGeometry(0.145,0.035,0.025),lam(0xd9a72b),g,x,1.645,-0.08+i*0.05); } }
   if (o.vest) mk(new THREE.BoxGeometry(0.6,0.5,0.32),lam(o.vest),g,0,1.32,0);
   mk(new THREE.BoxGeometry(0.05,0.04,0.02),M.black,g,-0.07,1.85,-0.17); mk(new THREE.BoxGeometry(0.05,0.04,0.02),M.black,g,0.07,1.85,-0.17);
+  g.add(legL,legR,armL,armR);
   g.userData = {legL,legR,armL,armR,phase:0};
   return g;
 }
@@ -831,7 +867,6 @@ function setTele(i){ if (G.black){ toast('정전 — 엔진 사용 불가'); ret
 function changeSet(d){ if (ship.auto) { toast('도선사/선장이 조선 중입니다'); return; } if(ship.anchored) return; ship.set=norm360(Math.round(ship.set+d)); }
 document.querySelectorAll('#nav [data-c]').forEach(b=>b.onclick=()=>changeSet(+b.dataset.c));
 $('mAuto').onclick=()=>setMode('AUTO'); $('mHand').onclick=()=>setMode('HAND');
-document.querySelectorAll('#handRow [data-h]').forEach(b=>b.onclick=()=>{ ship.helm=+b.dataset.h; });
 $('recBtn').onclick=()=>recommend(); $('emgBtn').onclick=()=>emgAct();
 function setMode(m){ if (ship.auto) return; ship.mode=m; ship.helm=0; if (m==='HAND') tip('hand'); }
 function recommend(){
@@ -852,11 +887,10 @@ const navPanel = { name:'nav', el:$('nav'),
   open(){ player.yaw=0; player.pitch=0.05; tip('nav'); bnwasReset(true); },
   key(e){ const k=e.key.toLowerCase(); const big=e.shiftKey?10:1;
     if (k==='r'){ recommend(); return true; }
-    if (ship.mode==='HAND' && (k==='a'||k==='arrowleft'||k==='d'||k==='arrowright')){ ship.helm=clamp(ship.helm+(k==='a'||k==='arrowleft'?-1:1)*(e.shiftKey?20:10),-35,35); return true; }
     if (k==='a'||k==='arrowleft'){ changeSet(-big); return true; } if (k==='d'||k==='arrowright'){ changeSet(big); return true; }
     if (k==='w'||k==='arrowup'){ setTele(ship.tele+1); return true; } if (k==='s'||k==='arrowdown'){ setTele(ship.tele-1); return true; } },
   update(){ drawRadar(); bnwasReset(true);
-    $('mAuto').classList.toggle('on',ship.mode==='AUTO'); $('mHand').classList.toggle('on',ship.mode==='HAND'); $('setRow').hidden=ship.mode==='HAND'; $('handRow').hidden=ship.mode!=='HAND'; $('handRow').style.display=ship.mode==='HAND'?'grid':'';
+    $('mAuto').classList.toggle('on',ship.mode==='AUTO'); $('mHand').classList.toggle('on',ship.mode==='HAND'); $('setRow').hidden=ship.mode==='HAND';
     const E=G.emg, eb=$('emgBtn'); eb.hidden=!(E && E.stage===1); if (E) eb.textContent = E.type==='mob'?'🆘 MOB 버튼 + 구명부환 투하':'🚨 비상 대응'; }
 };
 function cpaOf(t){ const r=new THREE.Vector3().subVectors(t.pos, ship.pos); const vo=fwd(ship.heading).multiplyScalar(ship.speed*KN); const vt=fwd(t.heading).multiplyScalar(t.speed*KN); const v=vt.sub(vo); const vv=v.lengthSq(); const tc= vv<1e-6?0: -r.dot(v)/vv; const c=r.clone().addScaledVector(v,Math.max(tc,0)); return {dist:r.length(), brg:bearing(r.x,r.z), cpa:c.length(), tcpa:tc}; }
@@ -1429,12 +1463,12 @@ function followPath(n, sdt){
 }
 function animNPC(m, v, dt, act, holding){
   const u=m.userData;
-  if (act==='eat'){ u.phase+=dt*1.6; u.legL.rotation.x=u.legR.rotation.x=-1.45; const k=Math.max(0,Math.sin(u.phase)); u.armR.rotation.x=-0.6-k*1.2; u.armL.rotation.x=-0.55; return; }
-  if (holding){ animPerson(m, v, dt); u.armL.rotation.x=u.armR.rotation.x=-1.05; return; }
-  if (act==='serve'){ u.legL.rotation.x=u.legR.rotation.x=0; u.armL.rotation.x=-0.7; u.armR.rotation.x=-0.9+Math.sin(performance.now()/400)*0.25; return; }
-  if (act==='sit'){ u.legL.rotation.x=u.legR.rotation.x=-1.45; u.armL.rotation.x=u.armR.rotation.x=-0.5; return; }
-  if (act==='work'){ u.phase+=dt*6; u.legL.rotation.x=u.legR.rotation.x=0; u.armR.rotation.x=-0.9+Math.sin(u.phase)*0.6; u.armL.rotation.x=-0.6+Math.sin(u.phase*0.5)*0.15; return; }
-  if (act==='watch'||act==='stand'){ u.legL.rotation.x=u.legR.rotation.x=0; u.armL.rotation.x=u.armR.rotation.x=act==='watch'?-0.15:0.05; return; }
+  if (act==='eat'){ u.phase+=dt*1.6; u.legL.rotation.x=u.legR.rotation.x=1.45; const k=Math.max(0,Math.sin(u.phase)); u.armR.rotation.x=0.6+k*1.2; u.armL.rotation.x=0.55; return; }
+  if (holding){ animPerson(m, v, dt); u.armL.rotation.x=u.armR.rotation.x=1.05; return; }
+  if (act==='serve'){ u.legL.rotation.x=u.legR.rotation.x=0; u.armL.rotation.x=0.7; u.armR.rotation.x=0.9+Math.sin(performance.now()/400)*0.25; return; }
+  if (act==='sit'){ u.legL.rotation.x=u.legR.rotation.x=1.45; u.armL.rotation.x=u.armR.rotation.x=0.5; return; }
+  if (act==='work'){ u.phase+=dt*6; u.legL.rotation.x=u.legR.rotation.x=0; u.armR.rotation.x=0.9+Math.sin(u.phase)*0.6; u.armL.rotation.x=0.6+Math.sin(u.phase*0.5)*0.15; return; }
+  if (act==='watch'||act==='stand'){ u.legL.rotation.x=u.legR.rotation.x=0; u.armL.rotation.x=u.armR.rotation.x=act==='watch'?0.15:-0.05; return; }
   animPerson(m, v, dt);
 }
 
@@ -1953,6 +1987,304 @@ const GLOSSARY = [['선교 (브릿지)','배를 운전하는 방'],['당직 (워
    INTER.push(...), EVENTS.push(...) 로 상호작용·이벤트를 추가할 수 있다. */
 
 /* ---------- [모듈 A] 조타 구두 명령 · 난이도 ---------- */
+// 선교에서 3항사(OOW)는 타를 직접 돌리지 않는다. 조타수에게 구두로 조타 명령 → 복창 → 실행 → 보고.
+const HELM_SPOT = [0, -40.5];             // 조타륜(s≈-40.0) 바로 뒤, 선수 방향을 보고 선다
+const A_DIG = ['zero','one','two','three','four','five','six','seven','eight','nine'];
+const aDigits = c => String(Math.round(norm360(c))%360).padStart(3,'0').split('').map(d=>A_DIG[d]).join(' ');
+const aC3 = c => String(Math.round(norm360(c))%360).padStart(3,'0');
+const A_NUM = {5:'five',10:'ten',15:'fifteen',20:'twenty',25:'twenty-five',30:'thirty'};
+const aHelmEn = v => v===0 ? 'Midships' : Math.abs(v)>=35 ? (v<0?'Hard a-port':'Hard a-starboard') : (v<0?'Port ':'Starboard ')+A_NUM[Math.abs(v)];
+const aHelmKo = v => v===0 ? '타 중앙' : Math.abs(v)>=35 ? (v<0?'좌현 전타':'우현 전타') : (v<0?'좌현 ':'우현 ')+Math.abs(v)+'°';
+const A_LEVELS = [-35,-20,-10,-5,0,5,10,20,35];
+const A = { q:[], cur:null, curT:0, mode:'idle', ord:null, steer:null, lim:20, report:null, repT:0, handReq:false, handT:0, hm:null, hmT:0, hmGone:0,
+  inHook:false, prevHdg:null, nothing:0, crs:45, wph:0, voice:true, rec:null, recUses:0, adv:'', advT:0, noHmRep:false, lastHelm:null, ctx:new WeakMap() };
+try { A.voice = localStorage.getItem('sgr_helmVoice')!=='0'; } catch(_){}
+G.diff = (()=>{ try { const d=localStorage.getItem('sgr_diff'); return ['easy','normal','hard'].includes(d)?d:'easy'; } catch(_){ return 'easy'; } })();
+
+/* --- 조타수: 지금 선교에서 조타/견시 중인 AB --- */
+function aBasePlace(id){ A.inHook=true; try { return npcPlace(id); } finally { A.inHook=false; } }
+function aFindHM(){
+  const ok = id => { const n=NPC[id]; if (!n || n.area!=='bridge') return false; const g=aBasePlace(id); return g.a==='bridge' && g.x===BRP.helm[0] && g.s===BRP.helm[1]; };
+  if (A.hm && ok(A.hm)) return A.hm;
+  return ['ab','abk'].find(ok) || null;
+}
+const aHmName = () => A.hm ? NPC[A.hm].name : '조타수';
+const aAtWheel = () => { const n=A.hm && NPC[A.hm]; return !!n && n.area==='bridge' && Math.hypot(n.x-HELM_SPOT[0], n.s-HELM_SPOT[1])<0.12; };
+HOOK.npcPlace.push(id=>{
+  if (A.inHook || (id!=='ab' && id!=='abk') || id!==A.hm) return null;
+  if (ship.mode!=='HAND' && !A.handReq) return null;
+  return PL('bridge', HELM_SPOT[0], HELM_SPOT[1], 0, 'work', ship.mode==='HAND' ? '조타 (HAND)' : '조타위치로');
+});
+
+/* --- 음성 (복창) --- */
+function aSpeak(text){
+  if (!A.voice) return;
+  try { const ss=window.speechSynthesis; if (!ss || typeof SpeechSynthesisUtterance==='undefined') return;
+    const u=new SpeechSynthesisUtterance(text.replace(/a-(port|starboard)/gi,'a $1').replace(/Wheel's/g,'Wheel is')); u.lang='en-US'; u.rate=1.05; u.pitch=0.85;
+    const v=ss.getVoices().find(v=>/^en[-_]US/i.test(v.lang)); if (v) u.voice=v;
+    if (ss.pending) ss.cancel(); ss.speak(u); } catch(_){}
+}
+function aHmSay(text, dur=1.9){ say(aHmName(), text, dur); aSpeak(text); }
+
+/* --- 명령 --- */
+// o: {k:'helm',v} | {k:'steady'} | {k:'steer',c} | {k:'hand'} | {k:'auto'} | {k:'nothing',side} ; o.rec=추천에서 나온 명령
+function aOrderText(o){
+  if (o.k==='helm') return [aHelmEn(o.v)+'!', aHelmKo(o.v)];
+  if (o.k==='steady') return ['Steady!', '지금 선수방위 유지'];
+  if (o.k==='steer') return ['Steer '+aDigits(o.c)+'!', '침로 '+aC3(o.c)+'°'];
+  if (o.k==='hand') return ['Hand steering!', '수동 조타로'];
+  if (o.k==='auto') return ['Auto pilot!', '오토파일럿으로'];
+  if (o.k==='nothing') return [o.side<0?'Nothing to port!':'Nothing to starboard!', o.side<0?'좌현 쪽 타 금지':'우현 쪽 타 금지'];
+  return ['',''];
+}
+function aOrder(o, quiet){
+  if (G.black){ toast('정전 — 조타기 전원 없음'); return false; }
+  if (ship.auto){ toast('도선사/선장이 조선 중입니다'); return false; }
+  if (ship.anchored){ toast('투묘 중에는 조타 명령이 의미 없어요'); return false; }
+  const hand = ship.mode==='HAND' || A.handReq || A.q.some(x=>x.k==='hand') || A.cur?.k==='hand';
+  if (o.k==='hand' && hand){ toast('이미 수동 조타 중입니다'); return false; }
+  if (o.k==='auto' && !hand){ toast('이미 오토파일럿입니다'); return false; }
+  A.hm = aFindHM();
+  const list = [];
+  if (o.k!=='hand' && o.k!=='auto' && !hand) list.push({k:'hand', rec:o.rec});   // 수동 전환이 먼저
+  list.push(o);
+  if (!quiet) say('나 (3항사)', list.map(x=>aOrderText(x)[0]).join(' ')+'  ('+list.map(x=>aOrderText(x)[1]).join(' → ')+')', 1.6);
+  if (!A.hm){
+    setTimeout(()=>{ toast('선교에 조타수가 없어요 — 명령을 받을 사람이 없습니다','bad'); }, 700);
+    if (list.some(x=>x.k==='hand') && !A.noHmRep && G.watch){ A.noHmRep=true; addRep(-1,'조타수 없이 수동 조타 지시'); }
+    return false;
+  }
+  // 연달아 반대 방향 명령 (복창 전 번복) → 큐에 쌓되 한 번만 가볍게 지적
+  if (o.k==='helm' && o.v && A.lastHelm && A.lastHelm.v && Math.sign(A.lastHelm.v)!==Math.sign(o.v) && performance.now()-A.lastHelm.t<2500){
+    const c=aCtx(); if (c && !c.flip){ c.flip=true; addRep(-1,'조타 명령 번복 — 조타수 혼란'); } }
+  if (o.k==='helm') A.lastHelm={v:o.v, t:performance.now()};
+  A.q.push(...list);
+  if (list[0].k==='hand') tip('hand');
+  return true;
+}
+function aCtx(){ const k=G.enc||G.emg; if (!k) return null; if (!A.ctx.has(k)) A.ctx.set(k,{}); return A.ctx.get(k); }
+function aExec(o){
+  const c=aCtx();
+  if (o.k==='hand'){ A.handReq=true; A.handT=0; A.hm=aFindHM(); return false; }   // 조타륜에 도착하면 완료
+  if (o.k==='auto'){
+    const crs = Math.round(norm360(A.mode==='steer' && A.steer!=null ? A.steer : ship.heading));
+    ship.mode='AUTO'; ship.helm=0; ship.set=crs; A.mode='idle'; A.report=null; A.handReq=false; A.nothing=0;
+    aHmSay('Auto pilot, sir! Course '+aDigits(crs)+' set.'); return true; }
+  if (ship.mode!=='HAND') return true;
+  if (o.k==='nothing'){ A.nothing=o.side; aHmSay(o.side<0?'Nothing to port, sir!':'Nothing to starboard, sir!'); return true; }
+  if (o.k==='helm'){
+    A.nothing=0; A.mode='helm'; A.ord=o.v; ship.helm=o.v; A.report={k:'wheel', v:o.v}; A.repT=0;
+    aHmSay(aHelmEn(o.v)+', sir!', 1.5);
+    if (c && !o.rec && Math.abs(o.v)>=10) c.turn=true;
+    return true; }
+  if (o.k==='steady' || o.k==='steer'){
+    const crs = o.k==='steady' ? Math.round(norm360(ship.heading)) : Math.round(norm360(o.c));
+    A.mode='steer'; A.steer=crs; A.lim=o.lim||20; A.report={k:'steady', c:crs}; A.repT=0; A.crs=crs;
+    aHmSay(o.k==='steady' ? 'Steady, sir! Course '+aDigits(crs)+'.' : 'Steer '+aDigits(crs)+', sir!', 1.8);
+    if (c && c.turn && !c.seq && !o.rec && !o.ext){ c.seq=true; addRep(2,'명확한 조타 명령 순서 (타 → '+(o.k==='steady'?'Steady':'Steer')+')'); }
+    return true; }
+  return true;
+}
+function aHelmArrived(){
+  A.handReq=false; ship.mode='HAND'; ship.helm=Math.round(ship.rudder);
+  const crs=Math.round(norm360(ship.set)); A.mode='steer'; A.steer=crs; A.lim=20; A.crs=crs; A.prevHdg=null;
+  aHmSay('Hand steering, sir! Course '+aDigits(crs)+'.', 2.2);
+  const e=G.enc; if (e && e.tg && !A.ctx.get(e)?.hand){ const d=e.tg.pos.distanceTo(ship.pos)/NM; if (d<4){ if (!A.ctx.has(e)) A.ctx.set(e,{}); A.ctx.get(e).hand=true; addRep(2,'근접 상황에서 수동 조타 전환 (좋은 관행)'); } }
+}
+function aStep(dir){ // 키보드 A/D: 한 단계씩 (5→10→20→전타)
+  const cur = A.mode==='helm' && A.ord!=null ? A.ord : 0;
+  let i=A_LEVELS.indexOf(cur); if (i<0) i=4; i=clamp(i+dir,0,A_LEVELS.length-1);
+  aOrder({k:'helm', v:A_LEVELS[i]});
+}
+
+/* --- 매 프레임: 큐 처리 · 조타수 조종 · 보고 --- */
+HOOK.tick.push((dt, sdt)=>{
+  A.hmT-=dt; if (A.hmT<=0){ A.hmT=0.5; A.hm=aFindHM(); }
+  // 도선/계류·투묘·정전 중에는 수동 조타 해제
+  if ((ship.auto || ship.anchored) && (ship.mode==='HAND' || A.handReq || A.q.length)){ if (ship.mode==='HAND'){ ship.mode='AUTO'; ship.helm=0; } A.q.length=0; A.cur=null; A.handReq=false; A.mode='idle'; A.report=null; }
+  // 조타수가 선교를 떠나면(당직 교대 등) 오토로 복귀
+  if ((ship.mode==='HAND' || A.handReq) && !A.hm){ A.hmGone+=dt; if (A.hmGone>2){ A.hmGone=0; const crs=Math.round(norm360(A.mode==='steer'&&A.steer!=null?A.steer:ship.heading)); if (ship.mode==='HAND'){ ship.mode='AUTO'; ship.set=crs; toast('조타수 부재 — 오토파일럿 '+aC3(crs)+'°로 복귀'); } A.handReq=false; A.q.length=0; A.cur=null; A.mode='idle'; A.report=null; } } else A.hmGone=0;
+  // 외부(선장 조선 인수·비상 종료·추천)가 수동 조타 중 침로를 지정하면 조타수가 그 침로로
+  if (ship.mode==='HAND' && !ship.auto && !ship.anchored && A.prevHdg!=null && Math.abs(adiff(ship.set, Math.round(A.prevHdg)))>1.5){
+    const big = Math.abs(adiff(ship.set, ship.heading))>40;
+    aExec({k:'steer', c:ship.set, lim: G.enc?.intervened||big ? 35 : 20, ext:true}); }
+  // 명령 큐
+  if (!A.cur && A.q.length){ A.cur=A.q.shift(); A.curT=0.7+Math.random()*0.3; }
+  if (A.cur){
+    if (A.cur.k==='hand' && A.handReq){
+      A.handT+=dt; if (aAtWheel() || A.handT>14){ aHelmArrived(); A.cur=null; }
+    } else { A.curT-=dt; if (A.curT<=0){ const done=aExec(A.cur); if (done) A.cur=null; } }
+  }
+  // 수동 조타: 조타수가 침로를 잡는다 (ship.helm → updateShip에서 ship.rudder가 따라감)
+  if (ship.mode==='HAND' && A.mode==='steer' && A.steer!=null){
+    const err=adiff(A.steer, ship.heading);
+    let h=clamp(err*5 - ship.rot*10, -A.lim, A.lim);   // 조타수: 침로 오차만큼 타를 쓰고, 선회가 붙으면 미리 반대 타(check)
+    if (A.nothing<0) h=Math.max(h,0); if (A.nothing>0) h=Math.min(h,0);
+    ship.helm=Math.round(h*2)/2;
+  }
+  // 보고
+  const R=A.report;
+  if (R && ship.mode==='HAND'){ A.repT+=dt;
+    if (R.k==='wheel' && Math.abs(ship.rudder-R.v)<0.6 && A.repT>0.8){ A.report=null; aHmSay("Wheel's "+(R.v===0?'amidships':aHelmEn(R.v).toLowerCase())+', sir!', 1.8); }
+    if (R.k==='steady'){ const ok=Math.abs(adiff(R.c, ship.heading))<1.0 && Math.abs(ship.rot)<0.1; R.okT=ok?(R.okT||0)+dt:0; if (R.okT>0.8 && A.repT>1.5){ A.report=null; aHmSay('Steady on '+aDigits(R.c)+', sir!', 2); } }
+  }
+  A.prevHdg = ship.mode==='HAND' ? ship.heading : null;
+  // 조타수 자세: 두 손으로 조타륜, 타를 돌릴 때는 손을 번갈아 감는다
+  const n=A.hm && NPC[A.hm];
+  if (n && ship.mode==='HAND' && aAtWheel() && n.mesh.visible){
+    const u=n.mesh.userData, turning=Math.abs(ship.helm-ship.rudder)>0.5;
+    if (turning) A.wph += dt*7*Math.sign(ship.helm-ship.rudder);
+    const k = turning ? 0.22 : 0.04, w=helmWheel.rotation.z;
+    u.armL.rotation.x = 0.85 + Math.sin(A.wph)*k + w*0.06; u.armR.rotation.x = 0.85 - Math.sin(A.wph)*k - w*0.06;
+    u.armL.rotation.z = 0.3; u.armR.rotation.z = -0.3;   // 손을 조타륜 테 쪽으로 모은다
+    n.face=0; n.mesh.rotation.y=0;
+  } else if (n && n.mesh.userData.armL.rotation.z){ n.mesh.userData.armL.rotation.z=0; n.mesh.userData.armR.rotation.z=0; }
+  // 3항사가 조타륜 자리를 막고 있으면 옆으로 비켜 선다
+  if (n && (ship.mode==='HAND'||A.handReq) && player.area==='bridge' && Math.hypot(player.x-HELM_SPOT[0], player.s-HELM_SPOT[1])<0.6 && canWalk('bridge',1.05,-40.6)){ player.x=lerp(player.x,1.05,Math.min(1,dt*4)); player.s=lerp(player.s,-40.6,Math.min(1,dt*4)); }
+});
+HOOK.busy.push(()=>!!(A.q.length || A.cur || A.handReq || A.report));
+HOOK.reset.push(()=>{ Object.assign(A,{q:[], cur:null, mode:'idle', ord:null, steer:null, report:null, handReq:false, hm:null, prevHdg:null, nothing:0, recUses:0, adv:'', noHmRep:false, lastHelm:null, ctx:new WeakMap()}); try { window.speechSynthesis?.cancel(); } catch(_){} if (A.rec){ try { A.rec.abort(); } catch(_){} A.rec=null; } });
+
+/* --- 항해 콘솔: 조타 명령 패드 --- */
+const aPad=document.createElement('div'); aPad.id='aPad';
+const aHB=(v,cls,en,ko)=>`<button class="${cls}" data-hv="${v}" title="${aHelmEn(v)}">${en}<small>${ko}</small></button>`;
+aPad.innerHTML=`<div class="aStat"><span>명령 <b id="aOrd">AUTO</b></span><span>타각 <b id="aRud">0°</b></span><span>HDG <b id="aHdg">045.0°</b></span><span>ROT <b id="aRot">0°/m</b></span><span id="aHm">조타수 —</span></div>
+<div class="aBar" title="노란 막대 = 명령 타각 · 색 막대 = 실제 타각"><span style="left:4px">P35</span><span style="right:4px">S35</span><i id="aBarI"></i><b id="aBarB" style="left:50%"></b></div>
+<div class="aHelm">${aHB(-35,'p','Hard<br>a-port','좌 전타')}${aHB(-20,'p','Port<br>20','좌 20')}${aHB(-10,'p','Port<br>10','좌 10')}${aHB(-5,'p','Port<br>5','좌 5')}${aHB(0,'m','Mid-<br>ships','미드십')}${aHB(5,'s','Stbd<br>5','우 5')}${aHB(10,'s','Stbd<br>10','우 10')}${aHB(20,'s','Stbd<br>20','우 20')}${aHB(35,'s','Hard<br>a-stbd','우 전타')}</div>
+<div class="aRow"><button id="aSteady">Steady<small>스테디 · 지금 방위 유지 (F)</small></button><div class="aCrs"><button data-cc="-10">−10</button><button data-cc="-1">−1</button><b id="aCrsV">045</b><button data-cc="1">+1</button><button data-cc="10">+10</button></div><button id="aSteer">Steer 045<small>이 침로로 조타</small></button></div>
+<div class="aRow r3"><button id="aNP">Nothing to port<small>좌현 쪽 금지</small></button><button id="aNS">Nothing to stbd<small>우현 쪽 금지</small></button><button id="aMic" hidden>🎙 음성 명령<small>영어로 말하기</small></button><button id="aVoice">🔊 복창 음성<small>ON</small></button></div>
+<div id="aAdv"></div>`;
+$('nav').insertBefore(aPad, $('nav').querySelector('.hint'));
+$('nav').querySelector('.hint').innerHTML='조타는 <b>구두 명령</b>: 버튼을 누르면 조타수가 복창하고 타를 돌립니다 · HAND: A/D 한 단계 좌/우 · M 미드십 · F 스테디 · H 수동/자동 · AUTO: A/D 설정침로 ±1° (Shift ±10°) · W/S 엔진 · R 추천 · Esc 닫기';
+$('mHand').innerHTML='HAND 수동 조타<small>"Hand steering"</small>'; $('mAuto').innerHTML='AUTO 오토파일럿<small>"Auto pilot"</small>';
+$('mHand').onclick=()=>aOrder({k:'hand'}); $('mAuto').onclick=()=>aOrder({k:'auto'});
+aPad.querySelectorAll('[data-hv]').forEach(b=>b.onclick=()=>aOrder({k:'helm', v:+b.dataset.hv}));
+aPad.querySelectorAll('[data-cc]').forEach(b=>b.onclick=()=>{ A.crs=norm360(Math.round(A.crs+ +b.dataset.cc)); aPadRefresh(); });
+$('aSteady').onclick=()=>aOrder({k:'steady'});
+$('aSteer').onclick=()=>aOrder({k:'steer', c:A.crs});
+$('aNP').onclick=()=>aOrder({k:'nothing', side:-1}); $('aNS').onclick=()=>aOrder({k:'nothing', side:1});
+$('aVoice').onclick=()=>{ A.voice=!A.voice; try { localStorage.setItem('sgr_helmVoice', A.voice?'1':'0'); } catch(_){} if (!A.voice) try { window.speechSynthesis?.cancel(); } catch(_){} aPadRefresh(); };
+function aPadRefresh(){
+  const hand=ship.mode==='HAND', rot=ship.rot*60/TS*20;
+  $('aOrd').textContent = A.handReq ? 'HAND 전환 중…' : !hand ? 'AUTO '+aC3(ship.set)+'°' : A.mode==='steer' ? 'Steer '+aC3(A.steer) : A.ord!=null ? aHelmKo(A.ord) : '—';
+  $('aRud').textContent=(ship.rudder>=0?'우 ':'좌 ')+Math.abs(ship.rudder).toFixed(0)+'°';
+  $('aHdg').textContent=ship.heading.toFixed(1).padStart(5,'0')+'°';
+  $('aRot').textContent=(rot>=0?'+':'')+rot.toFixed(0)+'°/m';
+  const hm=$('aHm'); hm.textContent = A.hm ? NPC[A.hm].name+(hand?' · 조타 중':A.handReq?' · 조타위치로':' · 견시') : '조타수 없음'; hm.classList.toggle('no',!A.hm);
+  const r=clamp(ship.rudder/35,-1,1), bi=$('aBarI'); bi.style.left=(r<0?50+r*50:50)+'%'; bi.style.width=Math.abs(r)*50+'%'; bi.classList.toggle('p',r<0);
+  $('aBarB').style.left=(50+clamp((hand?ship.helm:ship.rudder)/35,-1,1)*50)+'%';
+  aPad.querySelectorAll('[data-hv]').forEach(b=>b.classList.toggle('on', hand && A.mode==='helm' && A.ord===+b.dataset.hv));
+  $('aCrsV').textContent=aC3(A.crs); $('aSteer').firstChild.textContent='Steer '+aC3(A.crs);
+  $('aNP').classList.toggle('on',A.nothing<0); $('aNS').classList.toggle('on',A.nothing>0);
+  $('aVoice').lastChild.textContent = A.voice?'ON':'OFF';
+  $('aAdv').textContent = A.adv && performance.now()<A.advT ? A.adv : '';
+  const rb=$('recBtn');
+  rb.textContent = G.diff==='hard' ? '실전 난이도 — 추천 조치 없음' : G.diff==='normal' ? `💡 추천 조치 (R) · 남은 ${Math.max(0,3-A.recUses)}회 (신뢰도 −1)` : '💡 추천 조치 (R)';
+  rb.disabled = G.diff==='hard' || (G.diff==='normal' && A.recUses>=3);
+  $('mHand').classList.toggle('on', hand || A.handReq);
+  $('setRow').style.display = (hand || A.handReq) ? 'none' : '';   // 수동 조타 중엔 오토파일럿 설정 버튼 숨김
+}
+const aNavOpen=navPanel.open, aNavUpd=navPanel.update, aNavKey=navPanel.key;
+navPanel.open=function(){ aNavOpen.call(this); A.crs=Math.round(norm360(ship.mode==='HAND'&&A.steer!=null?A.steer:ship.set)); A.hm=aFindHM(); aPadRefresh(); };
+navPanel.update=function(dt){ aNavUpd.call(this,dt); aPadRefresh(); };
+navPanel.key=function(e){
+  const k=e.key.toLowerCase(), hand=ship.mode==='HAND'||A.handReq;
+  if (k==='h'){ if (!e.repeat) aOrder({k:hand?'auto':'hand'}); return true; }
+  if (hand){
+    if (k==='a'||k==='arrowleft'){ if (!e.repeat) aStep(-1); return true; }
+    if (k==='d'||k==='arrowright'){ if (!e.repeat) aStep(1); return true; }
+    if (k==='m'){ if (!e.repeat) aOrder({k:'helm', v:0}); return true; }
+    if (k==='f'){ if (!e.repeat) aOrder({k:'steady'}); return true; }
+  }
+  return aNavKey.call(this,e);
+};
+
+/* --- 음성 인식 (Chrome/Edge) --- */
+function aParse(raw){
+  let t=' '+raw.toLowerCase().replace(/[-,.!?]/g,' ').replace(/star\s*board/g,'starboard').replace(/auto\s*pilot/g,'autopilot').replace(/\s+/g,' ')+' ';
+  const W={zero:0,oh:0,one:1,two:2,three:3,four:4,for:4,five:5,six:6,seven:7,eight:8,nine:9,niner:9,ten:10,fifteen:15,twenty:20,thirty:30};
+  t=t.replace(/\b(twenty|thirty)\s+five\b/g,(m,a)=>String(W[a]+5)).replace(/\b(zero|oh|one|two|three|four|for|five|six|seven|eight|nine|niner|ten|fifteen|twenty|thirty)\b/g,m=>String(W[m]));
+  if (/hand\s*steer/.test(t)) return {k:'hand'};
+  if (/autopilot|auto steer|finished with (the )?wheel/.test(t)) return {k:'auto'};
+  if (/nothing\s+to\s+port/.test(t)) return {k:'nothing',side:-1};
+  if (/nothing\s+to\s+starboard/.test(t)) return {k:'nothing',side:1};
+  if (/hard\s+(a\s+|a|to\s+)?port|hard\s+aport/.test(t)) return {k:'helm',v:-35};
+  if (/hard\s+(a\s+|a|to\s+)?starboard|hard\s+astarboard/.test(t)) return {k:'helm',v:35};
+  if (/mid\s*ships?|amidships/.test(t)) return {k:'helm',v:0};
+  let m=t.match(/\bsteer\b(.*)/); if (m){ const d=(m[1].match(/\d+/g)||[]).join(''); if (d.length && +d<360) return {k:'steer',c:+d}; }
+  if (/\bsteady\b/.test(t)) return {k:'steady'};
+  m=t.match(/\b(port|left|starboard|right)\s+(\d+)/); if (m){ const v=+m[2]; if (v>=5 && v<=35 && v%5===0){ const s=/port|left/.test(m[1])?-1:1; return {k:'helm', v:s*(v>=35?35:v)}; } }
+  return null;
+}
+{ const SR = window.SpeechRecognition || window.webkitSpeechRecognition; const mic=$('aMic');
+  if (SR){ mic.hidden=false;
+    mic.onclick=()=>{
+      if (A.rec){ try { A.rec.stop(); } catch(_){} return; }
+      try { const r=new SR(); r.lang='en-US'; r.interimResults=false; r.maxAlternatives=4;
+        r.onresult=ev=>{ const alts=[...ev.results[0]].map(a=>a.transcript); for (const s of alts){ const o=aParse(s); if (o){ toast('🎙 "'+s.trim()+'"','good'); aOrder(o); return; } } toast('🎙 알아듣지 못했어요: "'+(alts[0]||'')+'" — 예: "port ten", "midships", "steer one two zero"','bad'); };
+        r.onerror=ev=>{ if (ev.error==='not-allowed') { toast('마이크 권한이 없어요'); } };
+        r.onend=()=>{ A.rec=null; mic.classList.remove('on'); mic.lastChild.textContent='영어로 말하기'; };
+        r.start(); A.rec=r; mic.classList.add('on'); mic.lastChild.textContent='듣는 중…'; } catch(_){ A.rec=null; }
+    };
+  }
+}
+
+/* --- 추천 조치: 난이도별 --- */
+function aAdvice(){
+  const e=G.enc, E=G.emg, R=G.rev, hand=ship.mode==='HAND'||A.handReq;
+  const cur = hand ? (A.mode==='steer'&&A.steer!=null?A.steer:ship.heading) : ship.set;
+  const turnTxt = (tc, why) => { const d=adiff(tc,ship.heading), side=d>=0?'Starboard':'Port', amt=Math.abs(d)>25?20:10;
+    return `추천: "${side} ${amt}" → 침로 ${aC3(tc)}° 가까워지면 "Steer ${aC3(tc)}"`+(hand?'':` (AUTO라면 설정침로 ${aC3(tc)}°)`)+(why?' · '+why:''); };
+  if (E && E.stage===1) return {t:'추천: 먼저 콘솔의 빨간 비상 버튼 — '+(E.type==='mob'?'MOB · 구명부환 투하':'비상 대응'), core:true};
+  if (E?.type==='mob' && E.stage===2){ const rc=norm360(E.h0+180), far=Math.abs(adiff(ship.heading,rc))>35;
+    return {t:`추천: "Hard a-starboard"로 우현 크게 선회 → 침로 ${aC3(rc)}° 30° 전에 "Steer ${aC3(rc)}" (※정식 윌리엄슨 턴: 원침로에서 60° 벗어나면 "Hard a-port"로 반대 선회)`, ex: far?[{k:'helm',v:35}]:[{k:'steer',c:rc,lim:35}]}; }
+  if (E) return {t:'추천: 콘솔의 비상 대응 절차를 따르세요', core:true};
+  if (e){ const dev=adiff(cur,e.h0);
+    if (e.type==='overtaking') return {t:'추천: 유지선 — 침로·속력 그대로! 추월선이 피해야 해요 (규칙 13·17)', ex:[{k:'steer',c:G.plan}], tele:6};
+    const want = e.type==='headon'?30:e.type==='fishing'?40:35, tc=dev<want?norm360(e.h0+want):cur;
+    return {t:turnTxt(tc, '우현으로 크게 · 일찍 ('+({crossing:'횡단 — 본선 피항',headon:'마주침 — 서로 우현',fishing:'어로선 피항'}[e.type])+')'), ex:[{k:'steer',c:tc}]}; }
+  if (G.anc?.step==='approach'){ const P=G.PORT.A, d=ship.pos.distanceTo(P)/NM, b=Math.round(bearing(P.x-ship.pos.x,P.z-ship.pos.z)), tl=d>1.3?5:d>0.7?4:d>0.4?3:2;
+    return {t:`추천: 목표 방향 "Steer ${aC3(b)}" · 텔레그래프 ${TELE[tl].n} (남은 ${d.toFixed(2)}마일) — 가까워질수록 감속`, ex:[{k:'steer',c:b}], tele:tl, core:!hand}; }
+  if (R?.type==='fog') return {t:'추천: 텔레그래프를 반속 이하로 — 규칙 6 안전한 속력', tele:Math.min(ship.tele,4), core:!hand};
+  if (R?.type==='debris'){ const tc=norm360(cur-15); return {t:turnTxt(tc,'부유물 왼쪽으로 살짝 비켜 가기'), ex:[{k:'steer',c:tc}], core:!hand}; }
+  if (!ship.anchored && !ship.auto && Math.abs(adiff(cur,G.plan))>2) return {t:`추천: 원침로 ${aC3(G.plan)}° 복귀 — "Steer ${aDigits(G.plan)}"`+(hand?'':` (AUTO라면 설정침로 ${aC3(G.plan)}°)`), ex:[{k:'steer',c:G.plan}], tele:6, core:!hand};
+  return {t:'지금은 그대로 유지! 바다를 지켜보세요', none:true};
+}
+const aRecCore = recommend;
+recommend = function(){
+  if (G.diff==='hard'){ toast('실전 난이도 — 추천 조치 없음. 스스로 판단하세요!'); return; }
+  const a=aAdvice();
+  if (G.diff==='normal'){
+    if (a.core && G.emg?.stage===1){ toast(a.t); A.adv=a.t; A.advT=performance.now()+12000; return; }
+    if (A.recUses>=3){ toast('추천 조치 3회를 모두 썼어요 (정규 난이도)'); return; }
+    if (!a.none){ A.recUses++; addRep(-1,'추천 조치 사용 (정규)'); }
+    toast(a.t); A.adv=a.t; A.advT=performance.now()+20000; return;
+  }
+  // 견습: 지금처럼 대신 실행. 수동 조타 중이면 조타수에게 구두 명령으로 실행
+  const hand=ship.mode==='HAND'||A.handReq;
+  if (!hand || !a.ex || !A.hm || (a.core && !hand)) return aRecCore();
+  for (const o of a.ex) aOrder({...o, rec:true});
+  if (a.tele!=null) setTele(a.tele);
+  toast(a.t); A.adv=a.t; A.advT=performance.now()+12000;
+};
+
+/* --- 난이도 선택 (타이틀) --- */
+{ const d=document.createElement('div'); d.id='aDiff'; d.setAttribute('role','radiogroup'); d.setAttribute('aria-label','난이도');
+  d.innerHTML='<span>난이도</span><button data-d="easy">견습<small>추천 조치 무제한</small></button><button data-d="normal">정규<small>추천 3회 · 신뢰도 −1</small></button><button data-d="hard">실전<small>추천 없음</small></button>';
+  $('menu').after(d);
+  const sync=()=>d.querySelectorAll('[data-d]').forEach(b=>{ b.classList.toggle('on', b.dataset.d===G.diff); b.setAttribute('aria-checked', b.dataset.d===G.diff); });
+  d.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{ G.diff=b.dataset.d; try { localStorage.setItem('sgr_diff', G.diff); } catch(_){} sync(); });
+  sync(); HOOK.frame.push(()=>{ if (d.dataset.v!==G.diff){ d.dataset.v=G.diff; sync(); } }); }
+const aMissionComplete = missionComplete;
+missionComplete = function(ok, final){
+  const was=G.missionDone; aMissionComplete(ok, final);
+  if (!was && G.diff==='hard'){ const g=$('endCard').querySelector('.grade'); g?.insertAdjacentHTML('afterend','<span class="aBadge" title="실전 난이도 (추천 조치 없음)">실전</span>'); }
+};
+Object.assign(TIPS_TXT, {
+  hand:['수동 조타 — 구두 명령','3항사는 타를 직접 돌리지 않아요. <b>조타수에게 말로 명령</b>하면 조타수가 <b>복창</b>하고 타를 돌린 뒤 <b>보고</b>합니다.<br><br>• <b>"Hand steering"</b> → 조타수가 조타륜으로<br>• <b>"Port/Starboard 10·20"</b>, <b>"Hard a-port/starboard"</b> = 타각 지시<br>• <b>"Midships"</b> = 타 중앙 · <b>"Steady"</b> = 지금 방위 유지<br>• <b>"Steer 060"</b> = 그 침로로 (숫자는 한 자리씩: "zero six zero")<br><br>복창("Port ten, sir!")을 듣고, 보고("Wheel\'s port ten, sir!")로 확인하세요.'],
+  nav:['항해 콘솔 사용법','• <b>AUTO</b>: ◀ ▶ 로 오토파일럿 설정침로 변경<br>• <b>HAND</b>: 아래 조타 명령 패드로 조타수에게 구두 명령<br>• <b>텔레그래프</b>(전속~후진) : 엔진 속도<br>• <b>레이더</b> : 흰 점 = 본선, 초록 점 = 타선, <b>빨간 점 = 위험!</b><br>• <b>CPA</b> : 최근접 거리. 0.5마일 이상이면 안전<br>• <b>💡 추천 조치</b> : 견습=대신 실행 · 정규=명령을 알려 줌(3회, 신뢰도 −1) · 실전=없음'],
+});
+HOOK.frame.push(()=>{ if (window.__game && !window.__game.helmOrder) Object.assign(window.__game, {helmOrder:aOrder, helmA:A, helmParse:aParse, recommend:()=>recommend(), emgStart:t=>emgStart(t)}); });
 /* ---------- [/모듈 A] ---------- */
 
 /* ---------- [모듈 B] 식당 생활 · 심부름 이동 ---------- */
