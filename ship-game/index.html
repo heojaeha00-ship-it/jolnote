@@ -791,6 +791,8 @@ const G = {
   panel:null, binoc:false, watch:null, enc:null, phase:'free', party:null, anc:null, berth:null, drag:null,
   events:[], log:[], done:{}, quests:newQuests(), carry:false, drill:null, plan:45, PORT:null, missionDone:false, flags:{}, meals:{}, lastAway:0,
 };
+/* 확장 훅: 기능별 모듈이 여기에 함수를 등록한다 (아래 [확장 모듈] 구역 참고) */
+const HOOK = { tick:[], frame:[], npcPlace:[], talk:[], objective:[], reset:[], busy:[] };
 function addRep(n, why){ G.rep=clamp(G.rep+n,0,100); try { (n>=0?sfx.ding:sfx.bad)(); } catch(_){} toast((n>=0?'+':'')+n+' 신뢰도 · '+why, n>=0?'good':'bad'); G.log.push({t:G.t,n,why}); }
 function addMor(n, why){ G.morale=clamp(G.morale+n,0,100); if (why) toast((n>=0?'+':'')+n+' 사기 · '+why, n>=0?'good':'bad'); }
 
@@ -1319,6 +1321,7 @@ function routine(id){
 }
 function npcPlace(id){
   const ph=G.phase, w=G.watch;
+  for (const f of HOOK.npcPlace){ const r=f(id); if (r) return r; }
   if (id==='co' && G.quests.hatch.state==='active'){ const f=player.face*D2R; return PL(player.area==='cabin'?'mess':player.area, player.x-Math.sin(f)*1.8, player.s-Math.cos(f)*1.8, player.face,'follow','해치 점검 동행'); }
   if (id==='bosun' && G.quests.hatch.fixCall && !G.quests.hatch.fixed) return PL('deck',8.9,17.5,270,'work','클리트 수리');
   // 당직 교대 관계
@@ -1514,6 +1517,7 @@ function talk(id){
   if (w && !w.relieved && id==='co' && G.t>=w.startT-15*60){ relieve(); return; }
   if (w && w.relieved && !w.handed && !w.cancelled && id==='so' && G.t>=w.endT-10*60){ handover(); return; }
   if (w && w.relieved && id==='so' && G.t<w.endT-10*60){ say(n.name,'아직 교대 시간 아니야. '+hhmm(w.endT)+'에 올게.'); return; }
+  for (const f of HOOK.talk) if (f(id, n)) return;
   if (G.enc?.night && !G.enc.ident && id==='ab'){ identLights(); return; }
   if (G.phase==='party' && n.area==='mess' && PARTY_IDS.includes(id)){ partyTalk(n); return; }
   if (G.phase==='drill'){ say(n.name,'훈련 중입니다! 집합 장소로!'); return; }
@@ -1565,6 +1569,7 @@ function objective(){
   const w=G.watch, b=G.berth, a=G.anc, e=G.enc;
   const at_=(area,x,s)=>({area,x,s});
   const eo=emgObjective(); if (eo) return eo;
+  for (const f of HOOK.objective){ const o=f(); if (o) return o; }
   if (G.bnwas?.alarm) return {t:'🔔 BNWAS 경보 — 리셋 버튼 누르기', s:'콘솔 왼쪽 노란 버튼 (또는 콘솔 사용)', m:at_('bridge',-2.6,-40.2)};
   if (G.phase==='berthing' && b){
     if (b.order==='stern'||b.order==='spring') return {t:(b.order==='stern'?'스턴라인':'스프링 라인')+' 보내기', s:'선미 우현 · 히빙라인 위치', m:at_('deck',9.3,-55.7)};
@@ -1709,6 +1714,7 @@ function resetAll(){
   closePanel(); if (G.rev) endRev(); if (G.emg){ if (G.emg.mesh) scene.remove(G.emg.mesh); G.emg=null; } document.body.classList.remove('emg'); for (const t of [...targets]) removeTarget(t); for (const ml of mooringLines) scene.remove(ml.l); mooringLines.length=0;
   Object.assign(G, {rep:60, morale:60, fatigue:20, bac:0, ff:1, modal:false, binoc:false, watch:null, enc:null, phase:'free', party:null, anc:null, berth:null, drag:null, drill:null, carry:false, tray:false, seated:false, rev:null, emg:null, black:false, coffee:false, bnwas:null, fogTarget:1, fogK:1, nextEv:0, quests:newQuests(), log:[], done:{}, PORT:null, missionDone:false, flags:{}, meals:{}});
   player.mesh.userData.box.visible=false; for (const n of Object.values(NPC)){ n.snapNext=true; n.area='off'; }
+  for (const f of HOOK.reset) f();
   Object.assign(ship, {mode:'AUTO', helm:0, pos:new THREE.Vector3(), heading:45, set:45, speed:14, tele:6, rot:0, rudder:0, anchored:false, auto:null});
   port.visible=false; buoy.visible=false; islands.forEach(i=>{ i.visible=true; i.userData.placed=false; });
   shipG.userData.chain.visible=false; shipG.userData.ball.visible=false; $('binoc').classList.add('hidden'); subQ.length=0; subCur=null; $('sub').classList.add('hidden');
@@ -1942,6 +1948,28 @@ function showIntro(id){
 }
 const GLOSSARY = [['선교 (브릿지)','배를 운전하는 방'],['당직 (워치)','4시간씩 돌아가며 배를 지키는 근무'],['우현 / 좌현','배의 오른쪽 / 왼쪽'],['선수 / 선미','배의 앞 / 뒤'],['침로','배가 가는 방향 (0~359°, 0=북)'],['노트(kn)','배의 속력 단위 (약 시속 1.85km)'],['마일(NM)','바다 거리 단위 (약 1.85km)'],['CPA','다른 배가 가장 가까이 올 거리'],['텔레그래프','엔진 속도 레버'],['오토파일럿','정한 방향을 자동으로 유지하는 장치'],['앵커링 / 투묘','닻을 내려 배를 세우기'],['접안','부두에 배를 대기'],['샤클','닻줄 한 칸 (27.5m)'],['BNWAS','당직자 졸음 방지 경보'],['ECDIS','전자 해도 (배의 내비게이션)']];
 
+/* ============================ [확장 모듈] ============================
+   기능별 모듈. 각 모듈은 자기 구역 안에서만 코드를 추가하고, HOOK에 등록한다.
+   INTER.push(...), EVENTS.push(...) 로 상호작용·이벤트를 추가할 수 있다. */
+
+/* ---------- [모듈 A] 조타 구두 명령 · 난이도 ---------- */
+/* ---------- [/모듈 A] ---------- */
+
+/* ---------- [모듈 B] 식당 생활 · 심부름 이동 ---------- */
+/* ---------- [/모듈 B] ---------- */
+
+/* ---------- [모듈 C] 말풍선 대화 · 인사 ---------- */
+/* ---------- [/모듈 C] ---------- */
+
+/* ---------- [모듈 D] 회식 2차 노래방 ---------- */
+/* ---------- [/모듈 D] ---------- */
+
+/* ---------- [모듈 E] 소화·구명 설비 점검 탐험 ---------- */
+/* ---------- [/모듈 E] ---------- */
+
+/* ---------- [모듈 F] 재미·몰입 (도전 과제 · 무한 당직 등) ---------- */
+/* ---------- [/모듈 F] ---------- */
+
 /* ============================ 메인 루프 ============================ */
 const tmpV=new THREE.Vector3(), tmpV2=new THREE.Vector3();
 function updateEnv(){
@@ -2060,7 +2088,7 @@ let last=performance.now(), acc=0;
 function effFF(){
   if (G.ff>1) return G.ff;
   if (G.autoFF===false) return 1;
-  const busy = G.enc || G.emg || G.panel || G.modal || G.phase!=='free' || G.tray || G.carry || G.bnwas?.alarm || G.binoc;
+  const busy = HOOK.busy.some(f=>f()) || G.enc || G.emg || G.panel || G.modal || G.phase!=='free' || G.tray || G.carry || G.bnwas?.alarm || G.binoc;
   if (busy) return 1;
   if (G.rev && G.rev.type!=='whale' && G.rev.type!=='dolphins') return 1;
   const w=G.watch; if (w && (!w.relieved || (G.t>=w.endT-12*60 && !w.handed))) { const near = w.relieved ? false : G.t>=w.startT-12*60; if (near || (w.relieved && G.t>=w.endT-12*60)) return 1; }
@@ -2081,6 +2109,7 @@ function simulate(dt){
     if (['hatch','food','chart','safety'].every(k=>G.quests[k].state==='done')) G.done.sideDone=true;
     placeIslands(false);
     updateNPCs(dt);
+    for (const f of HOOK.tick) f(dt, sdt, dtg);
   }
   if (!G.paused){ updatePlayer(run?dt:0); }
   if (G.panel?.update) G.panel.update(run?dt:0);
@@ -2098,6 +2127,7 @@ function frame(now){
   indoorLight.intensity = AREAS[player.area].indoor ? (G.black?0.15:(G.night?1.1:0.7)) : 0;
   for (const m of shipG.userData.bridgeShell) m.visible = player.area!=='bridge';
   updateBridge(dt); audioTick(); updateSparkle();
+  for (const f of HOOK.frame) f(dt);
   camTray.visible = !!G.tray && AREAS[player.area].indoor && !G.binoc && !G.seated;
   partyDecor.visible = G.phase==='party'; drawClock();
   const fl=shipG.userData.flag; fl.rotation.y=Math.PI/2+Math.sin(G.t/TS*2.2)*0.18; fl.rotation.x=Math.sin(G.t/TS*3.1)*0.05;
