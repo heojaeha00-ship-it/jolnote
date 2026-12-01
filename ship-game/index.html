@@ -2496,6 +2496,7 @@ function mbCadetExplain(l){
 let mbIn=false;
 HOOK.npcPlace.push(id=>{
   if (mbIn) return null;
+  if (G.k2?.on && dayOf(G.t)===1 && K2WIN[id] && hourOf(G.t)>=K2WIN[id][0] && hourOf(G.t)<K2WIN[id][1]) return null; // 2차 노래방 인원은 모듈 D 담당
   if ((id==='cook'||id==='mess') && (G.phase==='anchoring'||G.phase==='berthing') && !G.emg){ const md=mbMd(); return id==='cook'?mbCookPL(md):mbMessPL(md); } // 입출항 중에도 주방은 돌아간다
   if (G.phase!=='free' || G.emg) return null;              // 회식·훈련·앵커링·접안·비상은 손대지 않음
   if (ship.mode==='HAND' && (id==='ab'||id==='abk')) return null; // 수동 조타 중 조타수는 모듈 A 담당
