@@ -3950,7 +3950,7 @@ const FX = (() => {
   const _toggleFF = toggleFF;
   toggleFF = function(){ if (svDanger() || heavy){ toast('지금은 시간 가속 불가'); G.ff=1; return; } return _toggleFF(); };
   // 야간 등화 식별 (서바이벌)
-  HOOK.talk.push((id) => { if (!SV.on || SV.ended || id!=='ab' || !G.night) return false;
+  HOOK.talk.unshift((id) => { if (!SV.on || SV.ended || id!=='ab' || !G.night) return false;
     const map={xstbd:'crossing', headon:'headon', fleet:'fishing', slow:'stern'};
     const s=svActive().filter(s=>map[s.role] && !s.ident && s.k && s.k.dist<4.5*NM).sort((a,b)=>a.k.dist-b.k.dist)[0]; if (!s) return false;
     ask('조타수 정', `${s.t.id} 등화, 어떻게 보이십니까? (방위 ${pad3(s.k.brg)}°)`, LIGHT_Q.map(o=>({t:o.t, fn:()=>{ s.ident=true; if (o.k===map[s.role]){ addRep(3,'등화 식별 정확'); say('조타수 정','맞습니다. '+ROLE[s.role].how+'.'); } else { addRep(-3,'등화 오식별'); say('조타수 정','제가 보기엔 다릅니다. 정답: '+LIGHT_Q.find(x=>x.k===map[s.role]).t); } }})));
