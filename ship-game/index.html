@@ -1788,7 +1788,7 @@ function togglePhone(){
 /* ============================ 미션 시작 / 종료 ============================ */
 function resetAll(){
   closePanel(); if (G.rev) endRev(); if (G.emg){ if (G.emg.mesh) scene.remove(G.emg.mesh); G.emg=null; } document.body.classList.remove('emg'); for (const t of [...targets]) removeTarget(t); for (const ml of mooringLines) scene.remove(ml.l); mooringLines.length=0;
-  Object.assign(G, {rep:60, morale:60, fatigue:20, bac:0, ff:1, modal:false, binoc:false, watch:null, enc:null, phase:'free', party:null, anc:null, berth:null, drag:null, drill:null, carry:false, tray:false, seated:false, rev:null, emg:null, black:false, coffee:false, bnwas:null, fogTarget:1, fogK:1, nextEv:0, quests:newQuests(), log:[], done:{}, PORT:null, missionDone:false, flags:{}, meals:{}, comboBonus:0});
+  Object.assign(G, {rep:60, morale:60, fatigue:20, bac:0, ff:1, modal:false, binoc:false, watch:null, enc:null, phase:'free', party:null, anc:null, berth:null, drag:null, drill:null, carry:false, tray:false, seated:false, rev:null, emg:null, black:false, coffee:false, bnwas:null, fogTarget:1, fogK:1, nextEv:0, quests:newQuests(), log:[], done:{}, PORT:null, missionDone:false, flags:{}, meals:{}, comboBonus:0, revN:{}});
   player.mesh.userData.box.visible=false; for (const n of Object.values(NPC)){ n.snapNext=true; n.area='off'; }
   for (const f of HOOK.reset) f();
   Object.assign(ship, {mode:'AUTO', helm:0, pos:new THREE.Vector3(), heading:45, set:45, speed:14, tele:6, rot:0, rudder:0, anchored:false, auto:null});
@@ -1877,6 +1877,10 @@ const OUTSIDE = a => a==='deck' || a==='bridge';
 function revWho(ids, areas){ for (const id of ids){ const n=NPC[id]; if (n && n.mesh.visible && (areas||['deck','bridge']).includes(n.area)) return id; } return null; }
 function revSpeaker(pref){ return revWho(pref) || revWho(['ab','abk','bosun','os','cadet','co','so','capt']); }
 function revCoffeeWho(){ return revWho(['so','co'],['bridge']) || revWho(['bosun','co'],['deck']); }
+// 같은 사건이 반복되면 김이 샌다: 하루·당직당 횟수 제한
+const REV_CAP = { whale:[1,'d'], dolphins:[1,'d'], drum:[1,'d'], coffee:[2,'d'], fog:[1,'w'], heavy:[1,'w'], debris:[1,'w'], vhf:[2,'w'] };
+function revKey(type){ const c=REV_CAP[type]; if (!c) return null; return type+'|'+dayOf(G.t)+(c[1]==='w' ? '|'+(G.watch?.kind||'x') : ''); }
+function revLeft(type){ const c=REV_CAP[type], k=revKey(type); if (!k) return true; return ((G.revN||{})[k]||0) < c[0]; }
 function startRev(type){
   const h=ship.heading, f=fwd(h), r=stbd(h), on=!!G.watch?.relieved;
   const R = G.rev = {type, t0:G.t, meshes:[]};
@@ -1931,7 +1935,7 @@ function revTick(){
   if (G.rev){ updateRev(); return; }
   if (!G.groups.includes('life') || G.enc || G.emg || G.phase!=='free' || G.modal) return;
   if (G.t < G.nextEv) return;
-  const pool=evPool(); startRev(pool[Math.floor(Math.random()*pool.length)]);
+  const pool=evPool().filter(revLeft); if (!pool.length){ G.nextEv=G.t+rand(10,16)*60; return; } const ty=pool[Math.floor(Math.random()*pool.length)]; { const k=revKey(ty); if (k){ G.revN=G.revN||{}; G.revN[k]=(G.revN[k]||0)+1; } } startRev(ty);
 }
 
 /* ============================ 비상 상황 (맨오버보드 · 화재 · 블랙아웃) ============================ */
