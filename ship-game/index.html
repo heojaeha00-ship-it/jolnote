@@ -1788,7 +1788,7 @@ function togglePhone(){
 /* ============================ 미션 시작 / 종료 ============================ */
 function resetAll(){
   closePanel(); if (G.rev) endRev(); if (G.emg){ if (G.emg.mesh) scene.remove(G.emg.mesh); G.emg=null; } document.body.classList.remove('emg'); for (const t of [...targets]) removeTarget(t); for (const ml of mooringLines) scene.remove(ml.l); mooringLines.length=0;
-  Object.assign(G, {rep:60, morale:60, fatigue:20, bac:0, ff:1, modal:false, binoc:false, watch:null, enc:null, phase:'free', party:null, anc:null, berth:null, drag:null, drill:null, carry:false, tray:false, seated:false, rev:null, emg:null, black:false, coffee:false, bnwas:null, fogTarget:1, fogK:1, nextEv:0, quests:newQuests(), log:[], done:{}, PORT:null, missionDone:false, flags:{}, meals:{}});
+  Object.assign(G, {rep:60, morale:60, fatigue:20, bac:0, ff:1, modal:false, binoc:false, watch:null, enc:null, phase:'free', party:null, anc:null, berth:null, drag:null, drill:null, carry:false, tray:false, seated:false, rev:null, emg:null, black:false, coffee:false, bnwas:null, fogTarget:1, fogK:1, nextEv:0, quests:newQuests(), log:[], done:{}, PORT:null, missionDone:false, flags:{}, meals:{}, comboBonus:0});
   player.mesh.userData.box.visible=false; for (const n of Object.values(NPC)){ n.snapNext=true; n.area='off'; }
   for (const f of HOOK.reset) f();
   Object.assign(ship, {mode:'AUTO', helm:0, pos:new THREE.Vector3(), heading:45, set:45, speed:14, tele:6, rot:0, rudder:0, anchored:false, auto:null});
@@ -1819,13 +1819,16 @@ function startMission(id){
   if (id==='story'){ say('알람','삐비빅— 07:30. 오늘 08–12 당직이다.'); say('도움말', isTouch?'왼쪽 조이스틱 이동 · 화면 드래그 시점 · E 상호작용 · ☰ 일정표':'WASD 이동 · 마우스 시점(클릭) · E 상호작용 · Tab 일정표 · T 시간 가속', 5); }
   placeIslands(true);
 }
+// 등급: S는 신뢰도 88 이상 + '중대 실수'(한 번에 -6 이하) 없음. 선장 추천서는 사고 없는 사람에게만.
+function majorSlips(){ return (G.log||[]).filter(l=>l.n<=-6).length; }
+function gradeOf(){ const r=G.rep; const g = r>=88?'S':r>=75?'A':r>=60?'B':r>=45?'C':'D'; return (g==='S' && majorSlips()>0) ? 'A' : g; }
 function missionComplete(ok, final){
   if (G.missionDone) return; G.missionDone=true; G.paused=true;
-  const r=G.rep; const grade = r>=88?'S':r>=75?'A':r>=60?'B':r>=45?'C':'D';
+  const r=G.rep; const grade = gradeOf();
   const verdict = {S:'선장 추천서: "차기 2항사감. 믿고 맡길 수 있다."',A:'"잘했다. 이대로만 하면 된다."',B:'"무난했다. 더 배워라."',C:'"아직 멀었다. 기본부터 다시."',D:'"하선 검토…"'}[grade];
   const pos=G.log.filter(l=>l.n>0).length, neg=G.log.filter(l=>l.n<0).length;
   $('endCard').innerHTML = `<div class="logo" style="font-size:clamp(34px,8vw,56px)"><em>${final?'VOYAGE COMPLETE':'MISSION '+(ok?'COMPLETE':'FAILED')}</em>${final?'항해 종료':MISSIONS[G.mode].title}</div>
-    <div style="display:flex;gap:20px;align-items:center"><div class="grade">${grade}</div><div><div style="font-size:18px;font-weight:700">신뢰도 ${r.toFixed(0)} · 사기 ${G.morale.toFixed(0)}</div><div class="lead">${verdict}</div><div class="lead" style="font-size:13px">잘한 일 ${pos} · 지적 ${neg}</div></div></div>
+    <div style="display:flex;gap:20px;align-items:center"><div class="grade">${grade}</div><div><div style="font-size:18px;font-weight:700">신뢰도 ${r.toFixed(0)} · 사기 ${G.morale.toFixed(0)}</div><div class="lead">${verdict}</div><div class="lead" style="font-size:13px">잘한 일 ${pos} · 지적 ${neg}${r>=88&&grade!=='S'?` · <b style="color:#ff8a7a">중대 실수 ${majorSlips()}건 — S 보류</b>`:''}</div></div></div>
     <div class="logl">${G.log.map(l=>`<div class="${l.n>0?'p':'n'}">D${dayOf(l.t)} ${hhmm(l.t)} ${l.n>0?'+':''}${l.n} ${l.why}</div>`).join('') || '<div>기록 없음</div>'}</div>
     <div class="menu"><button class="pri" id="enFree">자유롭게 둘러보기 <small>계속</small></button><button id="enRetry">다시 하기 <small>${MISSIONS[G.mode].title}</small></button><button id="enTitle">타이틀로 <small>미션 선택</small></button></div>`;
   $('ending').classList.remove('hidden');
@@ -1869,15 +1872,20 @@ function audioTick(){ if (!SND.ctx) return; const sp=Math.abs(ship.speed)/14; SN
 const DRUM_SPOTS=[[9.3,-25],[-9.3,10],[9.3,40],[-9.3,-28],[9.3,0]];
 function makeWhale(){ const g=new THREE.Group(); const b=new THREE.Mesh(new THREE.SphereGeometry(1,14,10), lam(0x2b3642)); b.scale.set(3,2.2,11); g.add(b); const t=new THREE.Mesh(new THREE.BoxGeometry(6,0.4,2), lam(0x2b3642)); t.position.z=11; g.add(t); const sp=navLight(0xffffff,0.06); sp.material.sizeAttenuation=true; sp.scale.set(6,8,1); sp.position.set(0,5,-6); sp.material.blending=THREE.NormalBlending; sp.material.opacity=0.7; g.add(sp); g.userData.spout=sp; scene.add(g); return g; }
 function makeDolphin(){ const g=new THREE.Group(); const b=new THREE.Mesh(new THREE.SphereGeometry(0.5,10,8), lam(0x7d8a96)); b.scale.set(0.8,0.8,3.2); g.add(b); const f=new THREE.Mesh(new THREE.ConeGeometry(0.3,0.7,4), lam(0x7d8a96)); f.position.set(0,0.6,0); g.add(f); scene.add(g); return g; }
+// 무전·발견 보고자는 실제로 그 장소에 있는 사람만 (노래방·식당·선실에 있는 사람이 갑판 상황을 보고하지 않도록)
+const OUTSIDE = a => a==='deck' || a==='bridge';
+function revWho(ids, areas){ for (const id of ids){ const n=NPC[id]; if (n && n.mesh.visible && (areas||['deck','bridge']).includes(n.area)) return id; } return null; }
+function revSpeaker(pref){ return revWho(pref) || revWho(['ab','abk','bosun','os','cadet','co','so','capt']); }
+function revCoffeeWho(){ return revWho(['so','co'],['bridge']) || revWho(['bosun','co'],['deck']); }
 function startRev(type){
   const h=ship.heading, f=fwd(h), r=stbd(h), on=!!G.watch?.relieved;
   const R = G.rev = {type, t0:G.t, meshes:[]};
   if (type==='whale'){ const side=Math.random()<.5?1:-1; R.side=side; R.pos=ship.pos.clone().addScaledVector(f,rand(120,220)).addScaledVector(r,side*rand(70,120)); const m=makeWhale(); R.meshes.push(m); R.dur=12*60;
-    say(on?'조타수 정':'갑판장 김', (side>0?'우현':'좌현')+'에 고래다!! 고래 떴습니다!'); sfx.ding(); }
-  else if (type==='dolphins'){ for (let i=0;i<5;i++) R.meshes.push(makeDolphin()); R.dur=10*60; say(on?'조타수 정':'갑판원 유','뱃머리에 돌고래 떼! 같이 달리네요!'); sfx.ding(); }
+    { const sp=revSpeaker(on?['ab','abk']:['bosun','os','ab']); say(sp?NPC[sp].name:'선내 방송', (sp?'':'(방송) ')+(side>0?'우현':'좌현')+'에 고래다!! 고래 떴습니다!'); } sfx.ding(); }
+  else if (type==='dolphins'){ for (let i=0;i<5;i++) R.meshes.push(makeDolphin()); R.dur=10*60; { const sp=revSpeaker(on?['ab','abk']:['os','bosun','ab']); say(sp?NPC[sp].name:'선내 방송', (sp?'':'(방송) ')+'뱃머리에 돌고래 떼! 같이 달리네요!'); } sfx.ding(); }
   else if (type==='drum'){ const sp=DRUM_SPOTS[Math.floor(Math.random()*DRUM_SPOTS.length)]; R.spot=sp; const m=new THREE.Mesh(new THREE.CylinderGeometry(0.35,0.35,0.9,12), lam(0x2a5bb8)); m.rotation.z=Math.PI/2; m.position.set(sp[0],DECK+0.35,-sp[1]); shipG.add(m); R.drum=m; R.dur=15*60;
-    say('갑판장 김','(무전) 항사님! 갑판에 드럼통 하나가 풀려서 굴러다닙니다! 고박 좀 부탁드립니다!'); sfx.beep(); }
-  else if (type==='coffee'){ const who = NPC.so.area==='bridge'?'so':NPC.co.area==='bridge'?'co':'bosun'; R.who=who; R.dur=30*60; say(NPC[who].name,'(무전) 3항사, 미안한데 커피 한 잔만 갖다 줄 수 있어? 식당 커피머신에 있어.'); sfx.beep(); }
+    { const sp=revWho(['bosun','os','ab','abk','cadet'],['deck']) || 'bosun'; say(NPC[sp].name,'(무전) 항사님! 갑판에 드럼통 하나가 풀려서 굴러다닙니다! 고박 좀 부탁드립니다!'); } sfx.beep(); }
+  else if (type==='coffee'){ const who = revCoffeeWho() || 'co'; R.who=who; R.dur=30*60; say(NPC[who].name,'(무전) 3항사, 미안한데 커피 한 잔만 갖다 줄 수 있어? 식당 커피머신에 있어.'); sfx.beep(); }
   else if (type==='debris'){ const m=new THREE.Mesh(new THREE.BoxGeometry(6,2.5,12), lam(0xc0392b)); m.position.copy(ship.pos).addScaledVector(f,3*NM).addScaledVector(r,0.25*NM); m.position.y=0.6; m.rotation.y=0.6; scene.add(m); R.meshes.push(m); R.dur=20*60;
     say('조타수 정','항사님! 정선수 약간 우현, 표류 컨테이너로 보이는 물체가 떠 있습니다!'); banner('표류물 발견','선장에게 보고 · 피해서 지나가기',2.2); sfx.beep(); }
   else if (type==='vhf'){ R.dur=1; sfx.beep(); setTimeout(()=>{ if (!G.rev || G.rev.type!=='vhf') return; tip('vhf');
@@ -1918,7 +1926,7 @@ function revObjective(){
   return null;
 }
 function evPool(){ const onW = !!G.watch?.relieved && !G.watch.handed && !G.watch.cancelled; const underway=!ship.anchored && !ship.auto;
-  const p=['whale','dolphins']; if (onW && underway) p.push('debris','vhf','fog','vhf','debris'); if (!onW) p.push('drum','coffee','drum','coffee'); return p; }
+  const p=['whale','dolphins']; if (onW && underway) p.push('debris','vhf','fog','vhf','debris'); if (!onW){ if (revWho(['bosun','os','ab','abk','cadet'],['deck'])) p.push('drum','drum'); if (revCoffeeWho()) p.push('coffee','coffee'); } return p; }
 function revTick(){
   if (G.rev){ updateRev(); return; }
   if (!G.groups.includes('life') || G.enc || G.emg || G.phase!=='free' || G.modal) return;
@@ -2999,12 +3007,19 @@ const CONV_SRC = [
   ['watch','ab|abk,cadet','A 구름 봐라. 저녁에 비 좀 오겠다.|B 기압계도 조금 내려갔습니다.|A 그래, 일지에 기상 적어 두시라고 항사님께 말씀드려.',{day:1}],
   ['watch','capt,co|so','A 도착 ETA 다시 계산해 봐.|B 현 속력이면 내일 아침 7시 반입니다.|A 도선사 승선 시간 맞춰서 대리점에 알려.'],
   // 어디서나 (스쳐 지나갈 때 포함)
-  ['any','NC,NC','A 어디 가?|B 창고에 걸레 가지러 갑니다.|A 가는 김에 장갑도 좀.',{walk:1}],
+  ['any','NC,NC','A 어디 가?|B 창고에 걸레 가지러 갑니다.|A 가는 김에 장갑도 좀.',{walk:1, mv:1, h:[8,17]}],
   ['any','NC,NC','A 점심 뭐래?|B 제육이랍니다.|A 오, 좋다.',{walk:1, h:[9.5,11.6]}],
   ['any','ce,capt','A 선장님, 오후에 연료 이송 좀 하겠습니다.|B 그래, 1항사한테도 말해 둬.',{free:1}],
   ['any','te,cadet','A 윤 실습생, 기관실 구경 한번 와. 엔진 소리 들으면 반한다.|B 감사합니다! 당직 끝나고 꼭 가겠습니다.'],
   ['any','NC,NC','A 잘 잤어?|B 배가 좀 흔들려서 깼습니다.|A 그 정도면 요람이지.',{h:[5,9.5], walk:1}],
-  ['any','NC,NC','A 아직 안 잤어?|B 가족이랑 통화 좀 했습니다.|A 그래, 너무 늦게 자지 말고.',{night:1, walk:1}],
+  ['any','NC,NC','A 아직 안 잤어?|B 가족이랑 통화 좀 했습니다.|A 그래, 너무 늦게 자지 말고.',{night:1, walk:1, mv:1, h:[21,24]}],
+  // 2차 노래방
+  ['k2','NC,NC','A 다음 곡 누구냐?|B {A} 차례입니다! 예약 걸어 놨습니다.|A 아이고, 목 풀어야겠네.'],
+  ['k2','NC,NC','A 당직 있는 사람은 몇 시까지 있을 거야?|B 19시 45분엔 일어나야죠. 콜라만 마시는 중입니다.|A 그래, 그게 맞다.'],
+  ['k2','NC,NC','A 탬버린 이리 줘 봐.|B 박자 놓치시면 벌칙입니다!|A 걱정 마라, 내가 박자는 기가 막혀.'],
+  ['k2','NC,NC','A 이 노래 점수 몇 점 나왔냐?|B 81점입니다. 기계가 짠 것 같습니다.|A 다음엔 100점 간다.'],
+  ['k2','NC,cadet','A 실습생, 한 곡 해 봐.|B 저, 저는 노래를 못합니다…|A 배에선 못해도 하는 거다. 마이크 받아!'],
+  ['k2','NC,NC','A 내일 접안이라 오늘은 적당히 하자.|B 네, 한 곡씩만 더 하고 정리하겠습니다.'],
   ['any','NC,NC','A 오늘 바다 장판이네.|B 이런 날만 있으면 좋겠습니다.',{walk:1}],
 ];
 const CONVS = CONV_SRC.map(([ctx,roles,lines,o],i)=>({i, ctx, r:roles.split(','), L:lines.split('|').map(l=>({k:'ABC'.indexOf(l[0]), t:l.slice(2)})), o:o||{}}));
@@ -3013,7 +3028,8 @@ function ctxOK(c, ps, area){
   if (o.night && !(h>=19||h<5)) return false; if (o.day && !(h>=6&&h<18.5)) return false;
   if (o.h && !(h>=o.h[0]&&h<o.h[1])) return false;
   if (o.day1 && !(dayOf(G.t)===1 && h<18.5)) return false;
-  const moving = ps.some(n=>n.v>0); if (moving && !o.walk) return false;
+  const moving = ps.some(n=>n.v>0); if (moving && !o.walk) return false; if (o.mv && !moving) return false;
+  if (area==='karaoke') return c.ctx==='k2';
   const party = G.phase==='party';
   switch (c.ctx){
     case 'meal': return area==='mess' && !!mealNow() && !party;
@@ -3024,6 +3040,7 @@ function ctxOK(c, ps, area){
     case 'work': return area==='deck' && ps.some(n=>['work','patrol'].includes(n.goal?.act));
     case 'deck': return area==='deck';
     case 'watch': return area==='bridge';
+    case 'k2': return false;
     default: return !party;
   }
 }
@@ -4300,7 +4317,7 @@ const FX = (() => {
   const onRep = safe((n, why) => {
     floatNum(n);
     if (bonusing) return;
-    if (n>=3){ setCombo(combo+1); if (combo>=3 && (combo===3 || combo%2===1)){ const b=combo>=5?2:1; comboBanner(combo,b); bonusing=true; try { _addRep(b,'연속 판단 보너스 ×'+combo); floatNum(b); } finally { bonusing=false; } } if (combo>=5) unlock('combo5'); }
+    if (n>=3){ setCombo(combo+1); if (combo>=3 && (combo===3 || combo%2===1) && (G.comboBonus||0)<5){ const b=1; G.comboBonus=(G.comboBonus||0)+b; comboBanner(combo,b); bonusing=true; try { _addRep(b,'연속 판단 보너스 ×'+combo); floatNum(b); } finally { bonusing=false; } } if (combo>=5) unlock('combo5'); }
     else if (n<=-2){ if (combo>=3) toast('연속 판단 끊김 (×'+combo+')','bad'); setCombo(0); }
     if (why.includes('충돌')){ shake(2.2); redFlash(true); snd.thud(); }
     if (why.includes('선장이 조선 인수')){ shake(1); redFlash(false); }
@@ -4540,7 +4557,7 @@ const FX = (() => {
   const _mc = missionComplete;
   missionComplete = function(ok, final){ const was=G.missionDone; _mc(ok, final); if (!was) enhanceEnding(ok, final); };
   const enhanceEnding = safe((ok, final) => {
-    const c=$('endCard'); const id=G.mode; const r=G.rep; const grade = r>=88?'S':r>=75?'A':r>=60?'B':r>=45?'C':'D';
+    const c=$('endCard'); const id=G.mode; const r=G.rep; const grade = gradeOf();
     if (final) unlock('voyage'); if (G.done.brDone) unlock('allfast');
     if (grade==='S' && id!=='survival' && ok!==false) unlock('grade_s');
     const st=runStats(); let stars, prev=best[id], isBest=false, head='';
