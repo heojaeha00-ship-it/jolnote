@@ -666,42 +666,8 @@ const PR = 0.33;
 function canWalk(area,x,s){ const A=AREAS[area]; if(!A.walk(x,s)) return false; for (const o of A.obst) if (x>o[0]-PR&&x<o[1]+PR&&s>o[2]-PR&&s<o[3]+PR) return false; return true; }
 
 /* ============================ 소화·구명 설비 점검 (탐험 퀘스트) ============================ */
-const SAFETY = [
-  {area:'mess',  x:-7.3, s:-39.4, name:'소화기 (식당)', mesh:[-7.85,-39.4], defect:'게이지 바늘이 빨간 구간 — 압력 부족!'},
-  {area:'bridge',x:7.4,  s:-45.9, name:'소화기 (선교)', mesh:[7.95,-46.3]},
-  {area:'cabin', x:-3.0, s:-41.8, name:'소화기 (선실 B데크)', mesh:[-3.75,-41.5]},
-  {area:'deck',  x:5,    s:-34.6, name:'소화전 · 호스 박스', mesh:null},
-  {area:'deck',  x:-4.8, s:46,    name:'소화기 (선수)', mesh:[-4.8,46.2]},
-  {area:'deck',  x:9.6,  s:-20,   name:'구명부환 (우현)', mesh:null, defect:'자기점화등 배터리 유효기간이 지났다.'},
-  {area:'deck',  x:-9.4, s:-43.5, name:'구명정 (좌현)', mesh:null},
-  {area:'cabin', x:2.2,  s:-45.5, name:'구명조끼 (내 선실)', mesh:null},
-  {area:'bridge',x:11.4, s:-40.8, name:'EPIRB (우현 윙)', mesh:[12.0,-41.3], defect:'정수압 이탈장치 교체일이 지났다.'},
-  {area:'bridge',x:5.6,  s:-44.2, name:'화재탐지반 · SART', mesh:null},
-];
-const sparkle=[];
-for (const it of SAFETY){
-  const y=AREAS[it.area].y;
-  if (it.mesh && it.name.startsWith('소화기')){ cyl(0.13,0.13,0.55,M.red,it.mesh[0],y+0.75,it.mesh[1]); cyl(0.04,0.04,0.12,M.dark,it.mesh[0],y+1.08,it.mesh[1]); }
-  if (it.name.startsWith('EPIRB')){ box(0.25,0.45,0.25,lam(0xff8a1a),it.mesh[0],y+1.3,it.mesh[1]); }
-  const sp=navLight(0xffe28a,0.02); sp.material.sizeAttenuation=true; sp.scale.set(0.5,0.5,1); sp.position.set(it.x,y+1.6,-it.s); sp.visible=false; shipG.add(sp); sparkle.push(sp);
-}
-function checkSafety(i){
-  const st=G.quests.safety, it=SAFETY[i]; st.chk[i]=true;
-  if (it.defect) ask('점검: '+it.name, it.defect, [
-    {t:'점검표에 결함 기록 + 1항사에게 교체 요청', fn:()=>{ st.found=(st.found||0)+1; addRep(2,'결함 발견·기록 ('+it.name+')'); say('나 (3항사)','(점검표) '+it.name+' — 결함. 교체 요청.'); safetyDone(); }},
-    {t:'그냥 "양호"에 체크한다', fn:()=>{ addRep(-3,'결함 은폐 — PSC 점검이면 출항 정지감'); say('나 (3항사)','…괜찮겠지. (찜찜하다)'); safetyDone(); }}]);
-  else { toast('✔ '+it.name+' 이상 없음','good'); sfx.ding(); safetyDone(); }
-}
-function safetyDone(){ const st=G.quests.safety; const n=st.chk.filter(Boolean).length; if (n===SAFETY.length) say('나 (3항사)','전부 점검했다! 1항사님께 점검표 보고하자.'); }
-function safetyObjective(){
-  const st=G.quests.safety; if (st.state!=='active') return null; const n=st.chk.filter(Boolean).length;
-  if (n===SAFETY.length) return {t:'1항사에게 점검표 보고', s:'소화·구명 설비 점검 완료', m:NPC.co.area!=='off'&&NPC.co.area!=='engine'?{area:NPC.co.area,x:NPC.co.x,s:NPC.co.s}:null};
-  const left={}; SAFETY.forEach((it,i)=>{ if (!st.chk[i]) left[AREAS[it.area].name.split(' ')[0]]=(left[AREAS[it.area].name.split(' ')[0]]||0)+1; });
-  let near=null, nd=1e9; SAFETY.forEach((it,i)=>{ if (!st.chk[i] && it.area===player.area){ const d=Math.hypot(it.x-player.x,it.s-player.s); if (d<nd){ nd=d; near=it; } } });
-  return {t:`소화·구명 설비 찾아서 점검 ${n}/${SAFETY.length}`, s:'남은 곳: '+Object.entries(left).map(([a,c])=>a+' '+c).join(' · ')+' · 반짝이는 장비를 찾아 E', m: near?{area:near.area,x:near.x,s:near.s}:null};
-}
-function updateSparkle(){ const st=G.quests.safety; const on=st.state==='active'; const p=0.4+0.25*Math.sin(performance.now()/250);
-  SAFETY.forEach((it,i)=>{ const v=on && !st.chk[i] && it.area===player.area && Math.hypot(it.x-player.x,it.s-player.s)<16; sparkle[i].visible=v; if (v) sparkle[i].scale.set(p,p,1); }); }
+// 장비 목록·모델·점검 카드·checkSafety·safetyObjective·updateSparkle 는 [모듈 E]에서 채우고 정의한다.
+const SAFETY = [];
 
 /* ============================ 플레이어 ============================ */
 const player = { area:'cabin', x:0, s:-44, y:0, vy:0, yaw:0, pitch:0.25, face:0, v:0, mesh:makePerson({shirt:0xf4f4f0, pants:0x1b2230, rank:1}) };
@@ -894,7 +860,6 @@ const INTER = [
   {id:'bnwas', area:'bridge', x:-2.6, s:-40.2, r:1.0, cond:()=>!!G.bnwas?.alarm, label:()=>'BNWAS 리셋 버튼', act:()=>bnwasReset()},
   {id:'coffeeM', area:'mess', x:-7.0, s:-43.5, r:1.5, cond:()=>G.rev?.type==='coffee' && !G.coffee, label:()=>'커피머신: 커피 내리기', act:()=>{ G.coffee=true; player.mesh.userData.cup.visible=true; say('나 (3항사)','블랙 한 잔 완성. 식기 전에 가져가자.'); }},
   {id:'drum', area:'deck', x:0, s:0, r:1.8, cond:()=>G.rev?.type==='drum' && !G.rev.done, dyn:()=>G.rev.spot, label:()=>'드럼통 고박하기', act:()=>{ fade(()=>{ G.t+=4*60; },400,'라싱 벨트로 고박 중…'); const R0=G.rev; R0.done=true; addRep(3,'갑판 위험물 고박'); say('갑판장 김','감사합니다! 파도 치면 큰일 날 뻔했네요.'); setTimeout(()=>{ if (G.rev===R0) endRev(); },500); }},
-  ...SAFETY.map((it,i)=>({id:'safe'+i, area:it.area, x:it.x, s:it.s, r:1.6, cond:()=>G.quests.safety.state==='active' && !G.quests.safety.chk[i], label:()=>'점검: '+it.name, act:()=>checkSafety(i)})),
   {id:'foodPick', area:'deck', x:-9.3, s:-52.4, r:1.6, cond:()=>G.quests.food.state==='active' && !G.carry, label:()=>'부식 창고: 식재료 박스 들기', act:()=>foodPick()},
   {id:'foodDrop', area:'mess', x:1.8, s:-48.3, r:1.9, prio:true, cond:()=>G.carry, label:()=>'식재료 내려놓기', act:()=>foodDrop()},
   {id:'engDoor', area:'deck', x:-6.6, s:-51.2, r:1.3, label:()=>'기관실 출입구', act:()=>say('기관실','쿵쿵쿵— 메인엔진 소리. 기관부 구역이다. (기관장: "볼일 있으면 미리 연락해!")')},
@@ -1965,6 +1930,498 @@ const GLOSSARY = [['선교 (브릿지)','배를 운전하는 방'],['당직 (워
 /* ---------- [/모듈 D] ---------- */
 
 /* ---------- [모듈 E] 소화·구명 설비 점검 탐험 ---------- */
+// 핵심 코드의 SAFETY(빈 배열)를 여기서 채우고, checkSafety · safetyObjective · updateSparkle 를 여기서 정의한다.
+// 흐름: 1항사 최 지시(또는 '설비 점검' 미션 자동 시작) → 점검표(C) 들고 구역 탐험 → 장비마다 점검 카드에서 항목 확인 → 양호/결함 판정 → 1항사에게 결함 보고.
+const E_TODAY = new Date(); E_TODAY.setHours(12,0,0,0);
+const eRi=(a,b)=>Math.floor(a+Math.random()*(b-a+1));
+const eAddM=m=>{ const d=new Date(E_TODAY); d.setDate(1); d.setMonth(d.getMonth()+m); return d; };
+const eAddD=n=>{ const d=new Date(E_TODAY); d.setDate(d.getDate()+n); return d; };
+const eFM=d=>d.getFullYear()+'.'+String(d.getMonth()+1).padStart(2,'0');
+const eFD=d=>eFM(d)+'.'+String(d.getDate()).padStart(2,'0');
+const eShuffle=a=>{ for (let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+
+/* --- 점검 항목 생성기: g(bad) → 카드에 그릴 내용 --- */
+const gExp=(title,head='EXPIRY')=>bad=>{ const d=bad?eAddM(-eRi(1,5)):eAddM(eRi(4,30)); return {k:'date', title, head, date:eFM(d), sub:'제조 '+eFM(new Date(d.getFullYear()-(bad?2:2),d.getMonth(),1)), txt:title+' · '+head+' '+eFM(d)}; };
+const gLog=(title,okMax,badRng,step,res='이상 없음')=>bad=>{ const last=bad?eAddD(-eRi(...badRng)):eAddD(-eRi(1,okMax)); const rows=[3,2,1,0].map(k=>{ const d=new Date(last); d.setDate(d.getDate()-k*step); return eFD(d); }); return {k:'log', title, rows, res, txt:'마지막 기록 '+rows[3]}; };
+const gGauge=o=>bad=>{ const val=bad?rand(...o.bad):rand(...o.ok); return {k:'gauge', ...o, val, txt:'바늘 지시 약 '+val.toFixed(o.dp??0)+' '+o.unit}; };
+const gLook=(icon,okT,badT)=>bad=>({k:'look', icon, bad, txt:bad?badT:okT});
+const gLamp=(ok,badS)=>bad=>({k:'lamp', ...(bad?badS:ok)});
+const gCount=(label,need,badRng)=>bad=>{ const n=bad?eRi(...badRng):need; return {k:'count', label, n, need, txt:label+' '+n+'개 확인'}; };
+
+const P_PIN=(n='안전핀·봉인')=>({n, std:'안전핀 끝까지 체결 + 봉인 온전 (사용 흔적 없음)', b:1, g:gLook('pin','안전핀 끝까지 체결, 플라스틱 봉인 온전','안전핀이 반쯤 빠져 있고 봉인 끈이 끊어져 있음')});
+const P_LOG=()=>({n:'점검표 (월간)', std:'최근 1개월 이내 점검·서명', b:1, g:gLog('소화기 월간 점검표',26,[68,130],30)});
+const P_RUST=()=>({n:'용기 외관·부식', std:'심한 녹·찌그러짐 없을 것', b:1, g:gLook('rust','도장 상태 양호, 하부 부식 없음','용기 하부 둘레에 녹이 번지고 도장이 들떠 있음')});
+const P_TAPE=()=>({n:'역반사재', std:'역반사 테이프 온전 (벗겨짐 없음)', b:1, g:gLook('tape','역반사 테이프 온전','역반사 테이프 일부가 벗겨져 접착 자국만 남음')});
+const P_TEST=(n,std)=>({n, std, b:1, g:gLamp({lamps:[['POWER','g'],['TEST','g']], disp:'SELF TEST · PASS', txt:'TEST 버튼 → 녹색 램프, PASS 표시'},{lamps:[['POWER','g'],['TEST','r']], disp:'SELF TEST · E-03', txt:'TEST 버튼 → 빨간 램프, E-03 표시'})});
+
+const E_TYPES = {
+  dp:{t:'휴대식 분말소화기', sub:'ABC 분말 6 kg · 축압식', pts:[
+    {n:'압력 게이지', std:'바늘이 녹색 구간 안에 있을 것', b:1, g:gGauge({min:0,max:30,zones:[[0,12,'#d8463a'],[12,18,'#3fbf6a'],[18,30,'#d8463a']],ok:[13.2,16.8],bad:[4,9.5],unit:'bar',label:'PRESSURE'})},
+    P_PIN(), {n:'호스·노즐', std:'갈라짐·막힘 없을 것', b:1, g:gLook('hose','호스 유연함, 노즐 끝 깨끗함','호스 꺾이는 부분에 고무 갈라짐 2곳')}, P_LOG(), P_RUST()]},
+  co2:{t:'휴대식 CO₂ 소화기', sub:'CO₂ 5 kg · 전기설비용 · 압력 게이지 없음 → 무게로 확인', pts:[
+    {n:'중량 (계량)', std:'약제 5 kg의 10%(0.5 kg) 이상 줄면 재충전', b:1, g:bad=>{ const v=bad?rand(13.5,13.85):rand(14.32,14.56); return {k:'scale', val:v, txt:'계량값 '+v.toFixed(2)+' kg'}; }},
+    P_PIN(), {n:'혼(나팔)·호스', std:'혼 균열·호스 갈라짐 없을 것', b:1, g:gLook('hose','혼·호스 이상 없음','호스 연결부 고무 갈라짐')}, P_LOG(), P_RUST()]},
+  hyd:{t:'소화전 · 소화호스 박스', sub:'호스 15 m · 이중목적(직사/분무) 노즐', pts:[
+    {n:'소화호스', std:'갈라짐 없이 바르게 감겨 있을 것', b:1, g:gLook('hose','호스 바르게 말림, 갈라짐 없음','호스 표면에 갈라짐·곰팡이 자국')},
+    {n:'이중목적 노즐', std:'직사/분무 겸용 노즐 비치', b:1, g:gLook('nozzle','노즐 비치, 직사/분무 레버 작동','노즐 없음 — 호스 커플링만 있음')},
+    {n:'커플링·호스 스패너', std:'스패너 비치, 커플링 패킹 양호', b:1, g:gLook('spanner','스패너 비치, 패킹 양호','호스 스패너 없음')},
+    {n:'소화전 밸브', std:'핸들 작동, 누수 없음', b:1, g:gLook('valve','핸들 부드럽게 돌아감, 누수 없음','핸들이 뻑뻑하고 스핀들에서 물이 샘')},
+    {n:'박스 표시·문', std:'"FIRE HOSE" 표기, 잠금 없이 열림', g:gLook('box','표기 선명, 문 쉽게 열림','')}]},
+  buoy:{t:'구명부환 (구명줄 부착)', sub:'SOLAS LSA · 구명줄 30 m 이상', pts:[
+    {n:'부환 본체', std:'균열·변형·심한 변색 없을 것', b:1, g:gLook('ring','표면 균열 없음, 색상 선명','표면 여러 곳 갈라짐, 햇빛에 하얗게 바램')},
+    {n:'구명줄 (30 m 이상)', std:'길이 30 m 이상, 삭은 곳 없음', b:1, g:gLook('rope','길이 약 32 m, 상태 양호','줄 끝이 풀리고 중간이 삭아 있음')},
+    P_TAPE(),
+    {n:'선명·선적항 표기', std:'선명·선적항 표기', b:1, g:gLook('name','"SEGYERO · BUSAN" 선명','글씨가 거의 지워져 읽기 어려움')},
+    {n:'거치대 (즉시 투하)', std:'묶지 말 것 — 바로 들어 던질 수 있어야 함', b:1, g:gLook('lash','거치대에 걸려 있음, 묶임 없음','로프로 난간에 여러 번 단단히 묶여 있음')}]},
+  buoyLS:{t:'구명부환 (자기점화등·자기발연신호)', sub:'선교 윙 · 선교에서 바로 투하하는 MOB용', pts:[
+    {n:'자기점화등 유효기간', std:'배터리 유효기간 이내', b:1, g:gExp('자기점화등 배터리')},
+    {n:'자기발연신호 유효기간', std:'유효기간 이내', b:1, g:gExp('자기발연신호')},
+    {n:'퀵 릴리즈 거치대', std:'핀 하나 빼면 바로 떨어질 것', b:1, g:gLook('lash','릴리즈 핀 정상, 묶임 없음','부환이 로프로 거치대에 묶여 있음')},
+    P_TAPE()]},
+  raft:{t:'팽창식 구명뗏목', sub:'25인용 · 수압이탈장치(HRU) 부착', pts:[
+    {n:'HRU 유효기간', std:'수압이탈장치 유효기간 이내 (보통 2년)', b:1, g:gExp('HRU 수압이탈장치','EXPIRY DATE')},
+    {n:'약한 고리 (weak link)', std:'페인터는 약한 고리를 거쳐 선체에 연결', b:1, g:gLook('weak','페인터 → 약한 고리 → 갑판 고정점','페인터가 약한 고리 없이 고정점에 직접 묶여 있음')},
+    {n:'고박 (라싱·슬립훅)', std:'라싱 팽팽, 슬립훅 정상', b:1, g:gLook('hook','라싱 벨트 팽팽, 슬립훅 녹 없음','라싱 벨트 느슨, 슬립훅에 녹이 슬어 고착')},
+    {n:'정비 기한 (연 1회)', std:'지정 정비소 서비스 기한 이내', b:1, g:gExp('구명뗏목 정비','NEXT SERVICE')},
+    {n:'용기·정원 표기', std:'정원·선명 표기', g:gLook('plate','"25 PERSONS · SEGYERO" 표기 선명','')}]},
+  boat:{t:'구명정 (전폐형)', sub:'2번 구명정 · 데빗 진수식 · 25인', pts:[
+    {n:'진수장치·폴 와이어', std:'소선 단선·심한 녹 없음', b:1, g:gLook('wire','와이어 그리스 양호, 단선 없음','와이어 한 곳 소선 여러 가닥 끊어짐 + 녹')},
+    {n:'엔진 시운전 기록 (주 1회)', std:'매주 시운전·기록', b:1, g:gLog('구명정 엔진 시운전 기록',6,[18,32],7,'3분 운전 이상 없음')},
+    {n:'비상 식수 유효기간', std:'유효기간 이내', b:1, g:gExp('비상 식수 (팩)')},
+    {n:'의장품 (노·나침반·신호)', std:'비품 목록대로 비치', g:gLook('kit','목록 대조 — 전부 비치','')}]},
+  epirb:{t:'EPIRB (406 MHz 비상위치지시 무선표지)', sub:'자동 이탈·자동 작동형', pts:[
+    {n:'HRU 유효기간', std:'수압이탈장치 유효기간 이내', b:1, g:gExp('HRU')},
+    {n:'배터리 유효기간', std:'배터리 유효기간 이내', b:1, g:gExp('BATTERY')},
+    P_TEST('자가시험 (TEST)','TEST 버튼 → 녹색 램프'),
+    {n:'등록 정보 (MMSI·HEX ID)', std:'본선 정보 라벨 부착', g:gLook('plate','MMSI 440 123 456 · HEX ID 라벨 부착','')}]},
+  sart:{t:'SART (수색구조용 레이더 트랜스폰더)', sub:'9 GHz · 조난 시 구명정에 들고 탐', pts:[
+    {n:'배터리 유효기간', std:'배터리 유효기간 이내', b:1, g:gExp('SART BATTERY')},
+    P_TEST('자가시험 (부저·램프)','TEST → 램프 점멸 + 부저'),
+    {n:'거치대·연장 폴', std:'거치대에서 바로 분리, 폴 비치', g:gLook('plate','거치대·연장 폴 정상','')}]},
+  pyro:{t:'화염신호 보관함', sub:'로켓 낙하산 신호 12개 · 신호홍염', pts:[
+    {n:'로켓 낙하산 신호 수량', std:'선교 비치 12개', b:1, g:gCount('로켓 낙하산 신호',12,[9,10])},
+    {n:'로켓 낙하산 신호 유효기간', std:'유효기간 이내', b:1, g:gExp('로켓 낙하산 신호')},
+    {n:'신호홍염 유효기간', std:'유효기간 이내', b:1, g:gExp('신호홍염 (수동)')},
+    {n:'보관 상태', std:'건조, 잠그지 않음 (즉시 사용)', g:gLook('box','건조, 잠금 없음','')}]},
+  ffo:{t:"소방원 장구함 (Fireman's outfit)", sub:'방화복 · 공기호흡기(SCBA) · 안전등 · 도끼', pts:[
+    {n:'공기호흡기 실린더 압력', std:'충전 압력 270 bar 이상', b:1, g:gGauge({min:0,max:300,zones:[[0,55,'#d8463a'],[270,300,'#3fbf6a']],ok:[276,298],bad:[145,195],unit:'bar',label:'SCBA'})},
+    {n:'방화복·헬멧·장화·장갑', std:'한 벌 완비', b:1, g:gLook('suit','방화복·헬멧·장화·장갑 완비','장갑 한 짝이 없음')},
+    {n:'방폭 안전등', std:'점등 확인', b:1, g:gLamp({lamps:[['LAMP','y']], disp:'SWITCH ON', txt:'스위치 ON → 밝게 점등'},{lamps:[['LAMP',null]], disp:'SWITCH ON', txt:'스위치 ON → 점등 안 됨'})},
+    {n:'방화 구명줄·도끼', std:'비치', g:gLook('kit','방화 구명줄·도끼 비치','')}]},
+  efp:{t:'비상소화펌프 원격 기동반', sub:'주 1회 시운전 · 주 소화펌프와 별도 구역', pts:[
+    {n:'시운전 기록 (주 1회)', std:'매주 기동·기록', b:1, g:gLog('비상소화펌프 시운전 기록',6,[17,30],7,'토출 정상')},
+    {n:'토출 압력 (시운전)', std:'규정 압력 이상 (녹색 구간)', b:1, g:gGauge({min:0,max:16,zones:[[0,6,'#d8463a'],[6,12,'#3fbf6a']],ok:[7,9.8],bad:[2.2,3.8],unit:'bar',label:'DISCHARGE',dp:1})},
+    {n:'원격 기동 표시등', std:'전원 램프 점등', b:1, g:gLamp({lamps:[['POWER','g'],['RUN',null]], disp:'READY', txt:'전원 램프 점등, READY'},{lamps:[['POWER',null],['RUN',null]], disp:'— — —', txt:'전원 램프 꺼짐, 표시 없음'})},
+    {n:'흡입 밸브 개방 표시', std:'OPEN 표시', g:gLook('plate','흡입 밸브 OPEN 표시','')}]},
+  fdp:{t:'화재탐지반', sub:'선교 · 12구역 · 주/비상 전원', pts:[
+    {n:'램프 시험', std:'LAMP TEST 때 전 램프 점등', g:gLamp({lamps:[['FIRE','r'],['FAULT','y'],['MAIN','g'],['EMERG','g']], disp:'LAMP TEST', txt:'LAMP TEST → 전 램프 점등'},{})},
+    {n:'고장·경보 표시', std:'FAULT 표시 없음', b:1, g:gLamp({lamps:[['FIRE',null],['FAULT',null]], disp:'SYSTEM NORMAL  Z01–Z12', txt:'SYSTEM NORMAL'},{lamps:[['FIRE',null],['FAULT','y']], disp:'Z07 FAULT  OPEN CIRCUIT', txt:'Z07 FAULT 표시 (주황 램프)'})},
+    {n:'주·비상 전원', std:'MAIN·EMERG 램프 모두 점등', b:1, g:gLamp({lamps:[['MAIN','g'],['EMERG','g']], disp:'POWER OK', txt:'MAIN·EMERG 점등'},{lamps:[['MAIN','g'],['EMERG',null]], disp:'POWER', txt:'MAIN 점등, EMERG 램프 꺼짐'})},
+    {n:'감지기 시험 기록', std:'월간 감지기 시험 기록', b:1, g:gLog('화재감지기 시험 기록',26,[70,120],30,'Z01–Z12 정상')}]},
+  jacket:{t:'구명동의', sub:'개인 지급 · 선실 비치', pts:[
+    {n:'구명동의등 유효기간', std:'배터리 유효기간 이내', b:1, g:gExp('구명동의등 배터리')},
+    {n:'호루라기', std:'끈으로 연결된 호루라기', b:1, g:gLook('whistle','호루라기 달려 있음','호루라기 없음 — 끈만 남음')},
+    P_TAPE(),
+    {n:'버클·끈', std:'버클 체결 정상', g:gLook('kit','버클·끈 정상','')}]},
+  suit:{t:'이머전 수트 · 구명동의함', sub:'선교 당직자용', pts:[
+    {n:'수량', std:'당직자용 이머전 수트 3벌', g:gCount('이머전 수트',3,[3,3])},
+    {n:'지퍼 (밀랍·작동)', std:'지퍼 끝까지 부드럽게', b:1, g:gLook('zip','밀랍 처리, 끝까지 부드럽게 작동','지퍼가 중간에서 염분·녹으로 걸림')},
+    {n:'공기압 시험 (3년)', std:'시험 기한 이내', b:1, g:gExp('AIR PRESSURE TEST','NEXT TEST')},
+    {n:'수트 등·호루라기', std:'비치', g:gLook('kit','등·호루라기 부착','')}]},
+};
+
+/* --- 3D 모델 (단순 기하 + 라벨) --- */
+const E_FACE={fwd:Math.PI,aft:0,stbd:Math.PI/2,port:-Math.PI/2};
+function eGrp(x,y,s,face){ const g=new THREE.Group(); g.position.set(x,y,-s); g.rotation.y=E_FACE[face]||0; shipG.add(g); return g; }   // 로컬 +z = 장비가 바라보는 방향
+const eM=(geo,mat,par,x,y,z)=>{ const m=new THREE.Mesh(geo,mat); m.position.set(x,y,z); par.add(m); return m; };
+const eBox=(par,w,h,d,mat,x,y,z)=>eM(new THREE.BoxGeometry(w,h,d),mat,par,x,y,z);
+const eCyl=(par,r1,r2,h,mat,x,y,z,seg=14)=>eM(new THREE.CylinderGeometry(r1,r2,h,seg),mat,par,x,y,z);
+const eLabel=(par,lines,w,h,x,y,z,bg,fg,size=44,cw=512,ch=160)=>eM(new THREE.PlaneGeometry(w,h), new THREE.MeshBasicMaterial({map:textTex(lines,cw,ch,bg,fg,size)}),par,x,y,z);
+const E_MAT={ red:lam(0xc8261c), cab:lam(0xb3221a), orange:lam(0xf06a1a), tape:lam(0xe8eef2), rope:lam(0xd8c79a), white:lam(0xf4f4f0), amber:lam(0xffb000), blue:lam(0x2f6db3), webbing:lam(0x2b4d7a), panel:lam(0x8a949c) };
+function mExt(x,y,s,face,co2){
+  const g=eGrp(x,y,s,face);
+  eBox(g,0.3,0.05,0.12,M.dark,0,0.6,0.06); eBox(g,0.3,0.05,0.12,M.dark,0,0.95,0.06); eBox(g,0.32,0.5,0.02,M.dark,0,0.78,0.01);
+  eCyl(g,0.11,0.11,0.55,E_MAT.red,0,0.75,0.17); eM(new THREE.SphereGeometry(0.11,14,6,0,Math.PI*2,0,Math.PI/2),E_MAT.red,g,0,1.025,0.17);
+  eCyl(g,0.03,0.035,0.08,M.dark,0,1.12,0.17); eBox(g,0.17,0.025,0.04,M.dark,0.05,1.18,0.17); eBox(g,0.15,0.02,0.035,M.dark,0.05,1.15,0.17);
+  if (co2){ eCyl(g,0.112,0.112,0.07,M.black,0,0.98,0.17); const h=eM(new THREE.ConeGeometry(0.065,0.24,12,1,true),M.black,g,0.19,0.52,0.21); h.rotation.z=Math.PI; eCyl(g,0.016,0.016,0.5,M.black,0.16,0.86,0.22,6);
+    eLabel(g,['CO₂','5 kg'],0.15,0.14,0,0.76,0.283,'#151515','#fff',52,256,240); }
+  else { eM(new THREE.CircleGeometry(0.036,16), lam(0xf4f1e8),g,-0.035,1.08,0.255); eM(new THREE.RingGeometry(0.022,0.032,12,1,0.5,1.3), new THREE.MeshBasicMaterial({color:0x2fbf5a}),g,-0.035,1.08,0.257);
+    eCyl(g,0.017,0.017,0.42,M.black,-0.125,0.84,0.22,6); eLabel(g,['분말 ABC','6 kg'],0.15,0.14,0,0.76,0.283,'#f3efe2','#111',46,256,240); }
+  eLabel(g,[co2?'CO₂ 소화기':'소화기'],0.34,0.1,0,1.36,0.02,'#b3221a','#fff',60,384,110);
+  return g;
+}
+function mHose(x,y,s,face){
+  const g=eGrp(x,y,s,face);
+  eBox(g,0.85,1.0,0.32,E_MAT.cab,0,1.15,0.16); eBox(g,0.015,0.92,0.01,M.dark,0,1.12,0.325); eBox(g,0.05,0.12,0.03,M.white,-0.07,1.05,0.335); eBox(g,0.05,0.12,0.03,M.white,0.07,1.05,0.335);
+  eLabel(g,['FIRE HOSE','소화호스'],0.72,0.24,0,1.45,0.328,'#b3221a','#ffffff',52,512,170);
+  eCyl(g,0.06,0.06,0.8,E_MAT.cab,0.62,0.4,0.12); const v=eCyl(g,0.08,0.08,0.16,E_MAT.cab,0.62,0.62,0.2); v.rotation.x=Math.PI/2;
+  const hw=eM(new THREE.TorusGeometry(0.1,0.016,6,16),M.dark,g,0.62,0.86,0.12); hw.rotation.x=Math.PI/2; eCyl(g,0.012,0.012,0.12,M.dark,0.62,0.8,0.12,6);
+  return g;
+}
+function mBuoy(x,y,s,face,ls){
+  const g=eGrp(x,y,s,face);
+  eBox(g,0.06,0.62,0.06,M.grey,-0.22,0.95,0.03); eBox(g,0.06,0.62,0.06,M.grey,0.22,0.95,0.03); eBox(g,0.56,0.06,0.12,M.grey,0,1.25,0.06);
+  eM(new THREE.TorusGeometry(0.33,0.085,10,26),E_MAT.orange,g,0,0.92,0.14);
+  for (let k=0;k<4;k++){ const a=k*Math.PI/2+Math.PI/4; const t=eBox(g,0.19,0.06,0.19,E_MAT.tape,Math.cos(a)*0.33,0.92+Math.sin(a)*0.33,0.14); t.rotation.z=a; }
+  if (!ls){ const c=eM(new THREE.TorusGeometry(0.15,0.03,6,18),E_MAT.rope,g,0,0.38,0.1); c.scale.set(1,0.6,1); eM(new THREE.TorusGeometry(0.13,0.03,6,18),E_MAT.rope,g,0,0.36,0.13).scale.set(1,0.55,1); eCyl(g,0.012,0.012,0.4,E_MAT.rope,0.12,0.62,0.12,5); }
+  else { eCyl(g,0.05,0.055,0.3,E_MAT.amber,0.56,0.95,0.14); eCyl(g,0.045,0.045,0.07,lam(0xfff6d0),0.56,1.13,0.14); eBox(g,0.15,0.34,0.13,lam(0xff6a00),-0.58,0.92,0.14);
+    eCyl(g,0.008,0.008,0.26,M.dark,0.4,0.92,0.14,4).rotation.z=Math.PI/2; eCyl(g,0.008,0.008,0.24,M.dark,-0.44,0.92,0.14,4).rotation.z=Math.PI/2;
+    eLabel(g,['MOB'],0.3,0.1,0,1.47,0.07,'#f2b544','#1b1205',70,256,90); }
+  return g;
+}
+function mRaft(x,y,s,inb){ // inb: 선내 쪽 x 부호 (+1 = 우현 쪽이 선내)
+  const g=new THREE.Group(); g.position.set(x,y,-s); shipG.add(g);
+  eBox(g,0.95,0.06,1.5,M.grey,0,0.03,0); for (const dz of [-0.48,0.48]) { eBox(g,0.14,0.34,0.14,M.grey,-0.36,0.2,dz); eBox(g,0.14,0.34,0.14,M.grey,0.36,0.2,dz); }
+  const can=eCyl(g,0.38,0.38,1.36,E_MAT.white,0,0.72,0,20); can.rotation.x=Math.PI/2;
+  for (const dz of [-0.66,0,0.66]) { const b=eCyl(g,0.392,0.392,0.04,lam(0x9aa0a6),0,0.72,dz,20); b.rotation.x=Math.PI/2; }
+  for (const dz of [-0.33,0.33]) { const st=eM(new THREE.TorusGeometry(0.4,0.02,4,20,Math.PI),E_MAT.webbing,g,0,0.72,dz); }
+  eBox(g,0.12,0.18,0.09,E_MAT.blue,-inb*0.3,0.16,0.72); eCyl(g,0.01,0.01,0.6,lam(0xe8e2c8),-inb*0.15,0.42,0.72,4).rotation.z=0.9;
+  const lb=eLabel(g,['LIFERAFT 25P','구명뗏목'],0.7,0.22,inb*0.395,0.78,0,'#f4f4f0','#b3221a',52,512,170); lb.rotation.y=inb*Math.PI/2;
+  return g;
+}
+function mEpirb(x,y,s,face){
+  const g=eGrp(x,y,s,face);
+  eBox(g,0.34,0.66,0.05,E_MAT.white,0,0.33,0.02); eBox(g,0.34,0.06,0.26,E_MAT.white,0,0.03,0.13); eBox(g,0.05,0.66,0.26,E_MAT.white,-0.15,0.33,0.13); eBox(g,0.05,0.66,0.26,E_MAT.white,0.15,0.33,0.13);
+  eCyl(g,0.075,0.085,0.38,lam(0xff8a1a),0,0.27,0.13); eM(new THREE.SphereGeometry(0.075,10,6,0,Math.PI*2,0,Math.PI/2),lam(0xfff0b0),g,0,0.46,0.13); eCyl(g,0.008,0.008,0.22,M.dark,0,0.58,0.13,5);
+  eBox(g,0.1,0.08,0.06,E_MAT.blue,0.07,0.1,0.25); eLabel(g,['EPIRB'],0.3,0.09,0,0.76,0.03,'#f2b544','#1b1205',70,256,80);
+  return g;
+}
+function mSart(x,y,s,face){
+  const g=eGrp(x,y,s,face);
+  eBox(g,0.2,0.5,0.03,M.dark,0,0.25,0.015); eBox(g,0.18,0.04,0.12,M.dark,0,0.05,0.07);
+  eCyl(g,0.055,0.055,0.32,lam(0xffd400),0,0.24,0.08); eCyl(g,0.05,0.035,0.08,lam(0xff6a00),0,0.44,0.08);
+  eLabel(g,['SART'],0.22,0.08,0,0.58,0.02,'#f2b544','#1b1205',70,256,90);
+  return g;
+}
+function mLocker(x,y,s,face,w,h,d,mat,lines,lbg='#f4f4f0',lfg='#b3221a'){
+  const g=eGrp(x,y,s,face);
+  eBox(g,w,h,d,mat,0,h/2,d/2); eBox(g,0.012,h*0.9,0.01,M.dark,0,h/2,d+0.005); eBox(g,0.04,0.12,0.03,M.white,0.07,h*0.5,d+0.01);
+  eLabel(g,lines,w*0.86,w*0.86*0.32,0,h*0.78,d+0.012,lbg,lfg,48,512,165);
+  return g;
+}
+function mEfp(x,y,s,face){
+  const g=eGrp(x,y,s,face);
+  eBox(g,0.7,0.9,0.2,E_MAT.panel,0,1.4,0.1);
+  eLabel(g,['EMERG. FIRE PUMP','비상소화펌프 기동반'],0.62,0.2,0,1.72,0.205,'#b3221a','#fff',46,512,165);
+  eBox(g,0.1,0.1,0.05,lam(0x2fbf5a),-0.18,1.3,0.22); eBox(g,0.1,0.1,0.05,lam(0xd8463a),0,1.3,0.22);
+  eM(new THREE.CircleGeometry(0.075,18),lam(0xf4f1e8),g,0.2,1.42,0.205); eBox(g,0.004,0.06,0.004,M.black,0.21,1.43,0.21).rotation.z=-0.6;
+  eM(new THREE.SphereGeometry(0.03,8,6),new THREE.MeshBasicMaterial({color:0x6dff8a}),g,-0.18,1.48,0.21);
+  return g;
+}
+
+/* --- 점검 대상 20개 (실제 배치) --- */
+const E_ZONES = [['fwd','상갑판 선수'],['stbd','상갑판 우현'],['port','상갑판 좌현'],['aft','상갑판 선미 · 거주구역 앞'],['mess','A데크 식당'],['cabin','B데크 선실'],['bridge','선교'],['wing','선교 윙']];
+const E_ZN = Object.fromEntries(E_ZONES);
+const BYE = DECK+10;
+const E_ITEMS = [
+  {id:'extF',  area:'deck', x:-5.5, s:49,    zone:'fwd',  type:'dp',   name:'휴대식 분말소화기 (선수루)', sp:[-6.05,1.55,49], build:()=>{ box(0.12,1.5,0.12,M.grey,-6.36,DECK+0.75,49); box(0.5,0.05,0.5,M.grey,-6.2,DECK+0.03,49); mExt(-6.3,DECK,49,'stbd'); }},
+  {id:'hydF',  area:'deck', x:9.15, s:40,    zone:'fwd',  type:'hyd',  name:'소화전·호스 박스 (선수 우현)', sp:[9.85,1.9,40], build:()=>{ box(0.12,1.6,0.6,M.grey,10.21,DECK+0.8,40); mHose(10.15,DECK,40,'port'); }},
+  {id:'buoyPF',area:'deck', x:-9.55,s:24,    zone:'fwd',  type:'buoy', name:'구명부환 (좌현 선수 · 구명줄)', sp:[-10.6,1.7,24], build:()=>mBuoy(-10.78,DECK,24,'stbd',false)},
+  {id:'buoySM',area:'deck', x:9.55, s:-10,   zone:'stbd', type:'buoy', name:'구명부환 (우현 중앙 · 구명줄)', sp:[10.6,1.7,-10], build:()=>mBuoy(10.78,DECK,-10,'port',false)},
+  {id:'ffo',   area:'deck', x:9.6,  s:-38,   zone:'stbd', type:'ffo',  name:"소방원 장구함 (우현 거주구역 옆)", sp:[9.1,2.2,-38], build:()=>mLocker(8.6,DECK,-38,'stbd',1.0,1.9,0.38,lam(0xa8261e),["FIREMAN'S OUTFIT",'소방원 장구'],'#f4f4f0','#a8261e')},
+  {id:'raftP', area:'deck', x:-9.3, s:-27,   zone:'port', type:'raft', name:'구명뗏목 (좌현 · HRU)', sp:[-10.5,1.6,-27], build:()=>mRaft(-10.45,DECK,-27,1)},
+  {id:'boatP', area:'deck', x:-9.4, s:-43.5, zone:'port', type:'boat', name:'구명정 2번 (좌현 데빗)', sp:[-9.8,3.2,-43.5], build:()=>{ wallPlane(1.6,0.5,textTex(['LIFEBOAT No.2','구명정 · 25인'],512,160,'#f06a1a','#ffffff',48),-8.62,DECK+2.4,-43.5,'port'); for (const s of [-46,-41]) cyl(0.012,0.012,1.1,M.dark,-10.4,DECK+6.45,s,shipG,4); box(0.5,0.45,0.6,M.grey,-8.85,DECK+0.3,-47.6); }},
+  {id:'hydA',  area:'deck', x:5,    s:-34.6, zone:'aft',  type:'hyd',  name:'소화전·호스 박스 (거주구역 전면)', sp:[5,2.1,-35.2], build:()=>{ wallPlane(0.56,0.17,textTex(['FIRE HOSE'],512,150,'#b3221a','#ffffff',72),5,DECK+1.5,-35.19,'fwd'); }},
+  {id:'efp',   area:'deck', x:-3.6, s:-51.5, zone:'aft',  type:'efp',  name:'비상소화펌프 기동반 (선미)', sp:[-3.6,2.2,-50.8], build:()=>mEfp(-3.6,DECK,-50.62,'aft')},
+  {id:'extM',  area:'mess', x:-7.4, s:-46.5, zone:'mess', type:'dp',   name:'휴대식 분말소화기 (식당)', sp:[-8.0,1.6,-46.5], build:()=>mExt(-8.28,DECK,-46.5,'stbd')},
+  {id:'co2G',  area:'mess', x:7.35, s:-47.5, zone:'mess', type:'co2',  name:'CO₂ 소화기 (배식실 · 전기)', sp:[8.0,1.6,-47.5], build:()=>mExt(8.28,DECK,-47.5,'port',true)},
+  {id:'jacket',area:'cabin',x:2.25, s:-45.5, zone:'cabin',type:'jacket',name:'구명동의 (내 선실 옷장 위)', sp:[3.35,2.75,-46.1], build:()=>{ box(0.42,0.05,0.04,lam(0xe8eef2),3.35,DECK+5.86,-45.79); }},
+  {id:'extB',  area:'bridge',x:7.6, s:-44.0, zone:'bridge',type:'co2', name:'CO₂ 소화기 (선교)', sp:[8.15,1.6,-44.0], build:()=>mExt(8.33,BYE,-44.0,'port',true)},
+  {id:'fdp',   area:'bridge',x:7.3, s:-46.1, zone:'bridge',type:'fdp', name:'화재탐지반 (선교)', sp:[5.6,2.6,-46.6], build:()=>{}},
+  {id:'suit',  area:'bridge',x:-5.2,s:-45.7, zone:'bridge',type:'suit',name:'이머전 수트·구명동의함 (선교)', sp:[-5.2,1.0,-46.4], build:()=>{ wallPlane(1.3,0.3,textTex(['LIFEJACKET · IMMERSION SUIT'],640,150,'#f06a1a','#ffffff',46),-5.2,BYE+0.85,-46.83,'fwd'); }},
+  {id:'sart',  area:'bridge',x:-1.2,s:-45.9, zone:'bridge',type:'sart',name:'SART (선교 후부 벽)', sp:[-1.2,1.9,-46.7], build:()=>mSart(-1.2,BYE+1.15,-46.84,'fwd')},
+  {id:'epirb', area:'bridge',x:11.2,s:-41.2, zone:'wing', type:'epirb',name:'EPIRB (우현 윙)', sp:[11.7,1.95,-41.9], build:()=>mEpirb(11.7,BYE+1.1,-42.0,'fwd')},
+  {id:'buoyWS',area:'bridge',x:11.55,s:-39.9,zone:'wing', type:'buoyLS',name:'구명부환 · 자기점화등·발연신호 (우현 윙)', sp:[12.2,1.6,-39.9], build:()=>mBuoy(12.43,BYE,-39.9,'port',true)},
+  {id:'buoyWP',area:'bridge',x:-11.55,s:-39.9,zone:'wing',type:'buoyLS',name:'구명부환 · 자기점화등·발연신호 (좌현 윙)', sp:[-12.2,1.6,-39.9], build:()=>mBuoy(-12.43,BYE,-39.9,'stbd',true)},
+  {id:'pyro',  area:'bridge',x:-11.1,s:-41.15,zone:'wing',type:'pyro', name:'화염신호 보관함 (좌현 윙)', sp:[-11.3,1.2,-41.75], build:()=>mLocker(-11.3,BYE,-41.98,'fwd',0.8,0.6,0.32,lam(0xd35400),['PYROTECHNICS','화염신호'],'#1b1205','#ffb000')},
+];
+SAFETY.length=0; SAFETY.push(...E_ITEMS);
+G.quests = newQuests();
+const eSparkle=[];
+for (const it of SAFETY){
+  it.build();
+  const sp=navLight(0xffe28a,0.02); sp.material.sizeAttenuation=true; sp.scale.set(0.5,0.5,1); sp.position.set(it.sp[0], AREAS[it.area].y+it.sp[1], -it.sp[2]); sp.visible=false; shipG.add(sp); eSparkle.push(sp);
+}
+SAFETY.forEach((it,i)=>INTER.push({id:'safe_'+it.id, area:it.area, x:it.x, s:it.s, r:1.5, cond:()=>G.quests.safety.state==='active' && !G.quests.safety.chk[i], label:()=>'점검: '+it.name, act:()=>checkSafety(i)}));
+
+/* --- 퀘스트 상태 --- */
+function eRoll(st){
+  const cand=eShuffle(SAFETY.map((_,i)=>i).filter(i=>E_TYPES[SAFETY[i].type].pts.some(p=>p.b)));
+  const defs=new Set(cand.slice(0,eRi(4,5)));
+  st.def=SAFETY.map((it,i)=>{ if (!defs.has(i)) return -1; const bp=E_TYPES[it.type].pts.map((p,pi)=>p.b?pi:-1).filter(v=>v>=0); return bp[Math.floor(Math.random()*bp.length)]; });
+  st.views=SAFETY.map((it,i)=>E_TYPES[it.type].pts.map((p,pi)=>p.g(pi===st.def[i])));
+  st.seen=SAFETY.map(it=>E_TYPES[it.type].pts.map(()=>false)); st.res=SAFETY.map(()=>null);
+}
+function safetyActivate(fromMission){
+  const st=G.quests.safety; st.state='active'; st.chk=SAFETY.map(()=>false); st.t0=G.t; st.hint=false; st.hints=0; eRoll(st);
+  toast('퀘스트 시작: '+QUESTS.safety.name,'good'); tip('safety');
+  if (fromMission) say('1항사 최','(무전) 3항사, 오후엔 소화·구명 설비 월간 점검이다. 점검표(C) 들고 구역별로 돌아. 다 끝나면 나한테 결함 보고하고. 나는 상갑판 우현 화물창 쪽에 있다.', 7);
+  else say('1항사 최','점검표(C) 챙겨. 날짜랑 게이지, 대충 보지 말고!');
+}
+function eZoneOf(i){ return E_ZN[SAFETY[i].zone]; }
+
+/* --- 핵심 코드가 부르는 함수들 --- */
+function checkSafety(i){ openPanel(eInsp.for(i)); }
+function safetyObjective(){
+  const st=G.quests.safety; if (st.state!=='active') return null; const N=SAFETY.length, n=st.chk.filter(Boolean).length;
+  const co=NPC.co, coOk=co.area!=='off'&&co.area!=='engine';
+  if (n===N) return {t:'1항사에게 점검 결과·결함 보고', s:'점검표 작성 완료 · 1항사 최 '+(coOk?'@ '+AREAS[co.area].name:'(잠시 자리 비움)'), m:coOk?{area:co.area,x:co.x,s:co.s}:null};
+  const near=eNearest();
+  return {t:`소화·구명 설비 점검 ${n}/${N}`, s:`가까운 미점검 구역: ${eZoneOf(near)} · C 점검표${st.hint?' · 힌트 켜짐':''}`, m: st.hint?{area:SAFETY[near].area,x:SAFETY[near].x,s:SAFETY[near].s}:null};
+}
+function eNearest(){
+  const st=G.quests.safety; let best=-1, bd=1e9;
+  SAFETY.forEach((it,i)=>{ if (st.chk[i]) return; let d=Math.hypot(it.x-player.x,it.s-player.s); if (it.area!==player.area) d+= (it.area==='deck'||player.area==='deck') ? 18 : 10+Math.abs(AREAS[it.area].y-(AREAS[player.area]?.y??DECK))*2; if (d<bd){ bd=d; best=i; } });
+  return best;
+}
+function updateSparkle(){ const st=G.quests.safety; const on=st.state==='active'; const p=0.4+0.25*Math.sin(performance.now()/250); const R=st.hint?16:6;
+  SAFETY.forEach((it,i)=>{ const v=on && !st.chk[i] && it.area===player.area && Math.hypot(it.x-player.x,it.s-player.s)<R; eSparkle[i].visible=v; if (v) eSparkle[i].scale.set(p,p,1); }); }
+
+/* --- UI: CSS · 버튼 --- */
+{ const css=document.createElement('style'); css.textContent=`/* [모듈 E] */
+#eChip{left:max(16px,env(safe-area-inset-left,0px));bottom:calc(196px + env(safe-area-inset-bottom,0px));pointer-events:auto;background:var(--panel);border:1px solid var(--brass);border-radius:18px;padding:6px 12px;min-height:34px;font-size:13px}
+body.touch #eChip{display:none}
+#tChk{background:rgba(242,181,68,.35)!important;font-size:22px!important}
+#eCv{width:100%;height:auto;display:block;border-radius:8px;margin-top:4px}
+.eTitle{font-weight:700;font-size:16px;margin:-4px 0 4px}
+.ePts{display:grid;gap:5px;margin-top:8px}
+.ePts button{text-align:left;display:grid;grid-template-columns:24px 1fr;gap:0 8px;align-items:center;padding:5px 10px;font-size:14px;min-height:44px}
+.ePts button span{grid-row:span 2;font-family:var(--f-mono);color:var(--brass);font-weight:700}
+.ePts button small{color:var(--dim);font-size:12px}
+.ePts button.seen small{color:var(--ink)}
+.ePts button.on{border-color:var(--brass);background:rgba(242,181,68,.14)}
+.eVer{margin-top:10px}.eVer .q{font-size:14px;margin-bottom:6px;color:var(--brass)}
+.eVer .mgbtns button.bad{background:#8e2019;border-color:#ff5d52}
+#eChk .eZones{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+@media (max-width:620px){#eChk .eZones{grid-template-columns:1fr}}
+#eChk h4{margin:10px 0 2px;font-size:14px;color:var(--brass);display:flex;justify-content:space-between;font-weight:700}
+#eChk h4 small{font-family:var(--f-mono);color:var(--dim)}
+.eRow{display:flex;gap:6px;align-items:baseline;font-size:13px;padding:3px 0;border-bottom:1px solid var(--line)}
+.eRow i{font-style:normal;width:16px;font-weight:700;flex:none}
+.eRow.ok i{color:var(--ok)}.eRow.bad i{color:var(--danger)}.eRow.todo{color:var(--dim)}
+.eRow small{margin-left:auto;color:#ff9a8f;font-size:11px;text-align:right}
+.eRep table{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}.eRep td{padding:4px 6px;border-bottom:1px solid var(--line)}
+.eRep .big{display:flex;gap:18px;flex-wrap:wrap;margin:6px 0}.eRep .big div{font-size:12px;color:var(--dim)}.eRep .big b{display:block;font-family:var(--f-display);font-size:30px;color:var(--brass);font-weight:400}
+.eRep .p{color:var(--ok)}.eRep .n{color:var(--danger)}.eRep .w{color:var(--brass)}`; document.head.append(css); }
+const eChk=document.createElement('div'); eChk.id='eChk'; eChk.className='panel hidden'; eChk.setAttribute('role','dialog'); document.body.append(eChk);
+const eChip=document.createElement('button'); eChip.id='eChip'; eChip.className='hud hidden'; document.body.append(eChip); eChip.onclick=()=>eToggleClip();
+const tChk=document.createElement('button'); tChk.id='tChk'; tChk.textContent='📋'; tChk.setAttribute('aria-label','점검표'); tChk.classList.add('hidden'); $('tbtns').append(tChk); tChk.onclick=()=>eToggleClip();
+
+/* --- 점검표 (클립보드) --- */
+const eClip = { name:'safetyClip', el:eChk,
+  open(){ this.render(); }, update(){},
+  key(e){ if (e.key.toLowerCase()==='c'){ closePanel(); return true; } if (e.key.toLowerCase()==='h'){ eHint(); return true; } },
+  render(){ const st=G.quests.safety, N=SAFETY.length, n=st.chk.filter(Boolean).length, act=st.state==='active';
+    if (st.state==='none'){ eChk.innerHTML=`<div class="ph"><b>📋 점검표</b><span>소화·구명 설비 월간 점검</span><button id="eCX">닫기</button></div><p class="hint">아직 받은 점검 업무가 없습니다. 오후에 1항사에게 말을 걸어 보세요.</p>`; $('eCX').onclick=()=>closePanel(); return; }
+    const bad=st.res.filter(r=>r?.v==='bad').length;
+    eChk.innerHTML=`<div class="ph"><b>📋 점검표</b><span>소화·구명 설비 월간 점검 · ${eFD(E_TODAY)} · 3/O</span><button id="eCX">닫기 C</button></div>
+      <div class="kv"><span>점검 진행</span><b>${n} / ${N}</b></div><div class="kv"><span>결함 기록</span><b>${bad}건</b></div>
+      <div class="eZones">${E_ZONES.map(([z,zn])=>{ const idx=SAFETY.map((it,i)=>it.zone===z?i:-1).filter(i=>i>=0); const d=idx.filter(i=>st.chk[i]).length;
+        return `<div><h4>${zn}<small>${d}/${idx.length}</small></h4>${idx.map(i=>{ const r=st.res[i]; const cls=!st.chk[i]?'todo':r.v==='bad'?'bad':'ok';
+          return `<div class="eRow ${cls}"><i>${cls==='todo'?'☐':cls==='ok'?'✔':'✖'}</i><span>${SAFETY[i].name}</span>${cls==='bad'?`<small>${E_TYPES[SAFETY[i].type].pts[r.p].n}</small>`:''}</div>`; }).join('')}</div>`; }).join('')}</div>
+      ${act? (n===N ? '<p class="hint" style="color:var(--brass)">모든 장비 점검 완료! 1항사에게 가서 결함을 보고하세요.</p>' : '<p class="hint">장비 근처(약 6 m)에 가면 반짝입니다. E로 점검 카드를 열고 항목을 하나씩 확인한 뒤 양호/결함을 기록하세요.</p>')
+        : '<p class="hint">이번 점검은 보고까지 끝났습니다.</p>'}
+      <div class="mgbtns">${act&&n<N?`<button id="eHint">${st.hint?'힌트 끄기 (H)':'💡 힌트 보기 (H) · 위치 표시 · 3분 소요'}</button>`:''}<button class="pri" id="eCC">계속 점검</button></div>`;
+    $('eCX').onclick=$('eCC').onclick=()=>closePanel(); if ($('eHint')) $('eHint').onclick=()=>eHint(); }
+};
+function eHint(){ const st=G.quests.safety; if (st.state!=='active') return; st.hint=!st.hint;
+  if (st.hint){ st.hints++; G.t+=3*60; toast('💡 1항사에게 무전으로 위치를 물었다 (3분 소요) · 노란 화살표 표시'); say('1항사 최','(무전) 남은 거? '+eZoneOf(eNearest())+' 쪽 봐. 화살표 따라가.'); }
+  if (G.panel===eClip) eClip.render(); }
+function eToggleClip(){ if (G.panel===eClip){ closePanel(); return; } if (G.modal || G.paused) return; openPanel(eClip); }
+addEventListener('keydown', e=>{
+  if (e.defaultPrevented || e.repeat || e.key.toLowerCase()!=='c') return;
+  if (!$('title').classList.contains('hidden') || !$('ending').classList.contains('hidden') || !$('intro').classList.contains('hidden') || tipOpen) return;
+  if (G.panel && G.panel!==eInsp) return; if (G.quests.safety.state==='none') return;
+  eToggleClip();
+});
+
+/* --- 점검 카드 (#mg) --- */
+const eInsp = { name:'safetyInsp', el:$('mg'), i:0, sel:null, pick:false,
+  for(i){ this.i=i; this.sel=null; this.pick=false; return this; },
+  open(){ this.render(); }, update(){},
+  key(e){ const k=e.key; if (/^[1-5]$/.test(k)){ const pi=+k-1; if (this.pick) this.verdict('bad',pi); else this.inspect(pi); return true; } if (k.toLowerCase()==='c'){ openPanel(eClip); return true; } },
+  inspect(pi){ const st=G.quests.safety, T=E_TYPES[SAFETY[this.i].type]; if (!T.pts[pi]) return; if (!st.seen[this.i][pi]){ st.seen[this.i][pi]=true; G.t+=20; try{ tone(880,0.09,'square',0.04); }catch(_){} } this.sel=pi; this.render(); },
+  verdict(v,p){ const st=G.quests.safety, i=this.i, it=SAFETY[i], T=E_TYPES[it.type]; if (v==='bad' && !T.pts[p]) return;
+    st.res[i]={v,p:v==='bad'?p:-1}; st.chk[i]=true; G.t+=60; closePanel();
+    toast('📋 '+it.name+' — '+(v==='ok'?'양호':'결함: '+T.pts[p].n), v==='ok'?'good':'bad'); try{ sfx.ding(); }catch(_){}
+    const n=st.chk.filter(Boolean).length; if (n===SAFETY.length) say('나 (3항사)','점검표 다 채웠다! 1항사님께 결함 보고하러 가자.'); },
+  render(){ const st=G.quests.safety, i=this.i, it=SAFETY[i], T=E_TYPES[it.type], seen=st.seen[i], all=seen.every(Boolean);
+    const el=this.el;
+    el.innerHTML=`<div class="ph"><b>점검 카드</b><span>${eZoneOf(i)} · ${T.sub}</span><button id="eIX">닫기 Esc</button></div>
+      <div class="eTitle">${it.name}</div><canvas id="eCv" width="560" height="250"></canvas>
+      <div class="ePts">${T.pts.map((p,pi)=>`<button data-p="${pi}" class="${this.sel===pi?'on':''} ${seen[pi]?'seen':''}"><span>${pi+1}</span>${p.n}<small>${seen[pi]?st.views[i][pi].txt:'확인 전 — 눌러서 점검'}</small></button>`).join('')}</div>
+      <div class="eVer">${!all?`<p class="hint">모든 항목(${seen.filter(Boolean).length}/${seen.length})을 확인해야 판정할 수 있어요. 숫자키 1–${seen.length}</p>`
+        : this.pick ? `<div class="q">어느 항목이 결함인가? (숫자키)</div><div class="mgbtns">${T.pts.map((p,pi)=>`<button class="bad" data-b="${pi}">${pi+1}. ${p.n}</button>`).join('')}<button id="eBack">취소</button></div>`
+        : `<div class="q">판정 — 점검표에 기록</div><div class="mgbtns"><button class="pri" id="eOk">✔ 양호 (이상 없음)</button><button class="bad" id="eBad">✖ 결함 기록 →</button></div>`}</div>`;
+    $('eIX').onclick=()=>closePanel();
+    el.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>this.inspect(+b.dataset.p));
+    el.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>this.verdict('bad',+b.dataset.b));
+    if ($('eOk')) $('eOk').onclick=()=>this.verdict('ok'); if ($('eBad')) $('eBad').onclick=()=>{ this.pick=true; this.render(); }; if ($('eBack')) $('eBack').onclick=()=>{ this.pick=false; this.render(); };
+    eDraw($('eCv'), i, this.sel); }
+};
+
+/* --- 점검 카드 캔버스 그림 --- */
+const eFont=(w,px,mono)=>`${w} ${px}px ${mono?'"JetBrains Mono",ui-monospace,monospace':'"Noto Sans KR",sans-serif'}`;
+function eWrap(x,text,X,Y,maxW,lh){ let line='', y=Y; for (const ch of String(text).split(/(\s+)/)){ const t=line+ch; if (x.measureText(t).width>maxW && line){ x.fillText(line.trim(),X,y); line=ch.trimStart(); y+=lh; } else line=t; } if (line) x.fillText(line.trim(),X,y); return y+lh; }
+function eRR(x,X,Y,w,h,r){ x.beginPath(); x.roundRect(X,Y,w,h,r); }
+function eDraw(cv, i, pi){
+  const x=cv.getContext('2d'), W=cv.width, H=cv.height, st=G.quests.safety, it=SAFETY[i], T=E_TYPES[it.type];
+  x.clearRect(0,0,W,H); x.fillStyle='#0d1822'; x.fillRect(0,0,W,H); x.fillStyle='#172634'; x.fillRect(0,0,W,30);
+  x.textAlign='left'; x.fillStyle='#f2b544'; x.font=eFont(700,15); x.fillText(pi==null?T.t:(pi+1)+'. '+T.pts[pi].n,12,20);
+  x.textAlign='right'; x.fillStyle='#9fb3c2'; x.font=eFont(500,13,true); x.fillText('오늘 '+eFD(E_TODAY),W-12,20); x.textAlign='left';
+  if (pi==null){ x.fillStyle='#e8eef2'; x.font=eFont(700,18); x.fillText('아래 점검 항목을 하나씩 눌러 확인하세요',24,70);
+    x.font=eFont(500,14); x.fillStyle='#94a7b5'; let y=100; T.pts.forEach((p,k)=>{ x.fillStyle=st.seen[i][k]?'#62d593':'#94a7b5'; x.fillText((st.seen[i][k]?'✔ ':'☐ ')+(k+1)+'. '+p.n+'  — 기준: '+(p.std||''),24,y); y+=24; });
+    x.fillStyle='#46c6cf'; x.font=eFont(500,13); x.fillText('게이지는 바늘 위치, 날짜는 오늘 날짜와 비교!',24,H-16); return; }
+  const v=st.views[i][pi], p=T.pts[pi];
+  x.save(); x.beginPath(); x.rect(0,30,330,H-30); x.clip(); (E_DRAW[v.k]||E_DRAW.look)(x,v,165,140); x.restore();
+  x.fillStyle='#22313d'; x.fillRect(336,40,W-346,H-50);
+  x.fillStyle='#94a7b5'; x.font=eFont(500,12); x.fillText('확인 결과',348,62); x.fillStyle='#e8eef2'; x.font=eFont(700,15); let y=eWrap(x,v.txt,348,84,W-370,21);
+  x.fillStyle='#94a7b5'; x.font=eFont(500,12); x.fillText('점검 기준',348,y+10); x.fillStyle='#46c6cf'; x.font=eFont(500,13); eWrap(x,p.std||'—',348,y+30,W-370,19);
+}
+const E_DRAW = {
+  gauge(x,v,cx,cy){ const r=88, a0=Math.PI*0.75, a1=Math.PI*2.25, A=val=>a0+(clamp(val,v.min,v.max)-v.min)/(v.max-v.min)*(a1-a0);
+    x.fillStyle='#2b3138'; x.beginPath(); x.arc(cx,cy+4,r+14,0,7); x.fill(); x.fillStyle='#f4f1e8'; x.beginPath(); x.arc(cx,cy+4,r+6,0,7); x.fill(); cy+=4;
+    x.lineWidth=13; for (const [z0,z1,c] of v.zones){ x.strokeStyle=c; x.beginPath(); x.arc(cx,cy,r-10,A(z0),A(z1)); x.stroke(); }
+    x.strokeStyle='#222'; x.fillStyle='#222'; x.textAlign='center'; x.font=eFont(700,13,true);
+    for (let k=0;k<=10;k++){ const a=A(v.min+(v.max-v.min)*k/10), big=k%5===0; x.lineWidth=big?3:1.5; x.beginPath(); x.moveTo(cx+Math.cos(a)*(r-18),cy+Math.sin(a)*(r-18)); x.lineTo(cx+Math.cos(a)*(r-(big?32:26)),cy+Math.sin(a)*(r-(big?32:26))); x.stroke();
+      if (big) x.fillText(String(Math.round(v.min+(v.max-v.min)*k/10)),cx+Math.cos(a)*(r-46),cy+Math.sin(a)*(r-46)+5); }
+    x.font=eFont(700,12,true); x.fillText(v.label,cx,cy+60); x.fillText(v.unit,cx,cy+76);
+    const a=A(v.val); x.strokeStyle='#1a1a1a'; x.lineWidth=4; x.lineCap='round'; x.beginPath(); x.moveTo(cx-Math.cos(a)*12,cy-Math.sin(a)*12); x.lineTo(cx+Math.cos(a)*(r-16),cy+Math.sin(a)*(r-16)); x.stroke(); x.lineCap='butt';
+    x.fillStyle='#b3221a'; x.beginPath(); x.arc(cx,cy,8,0,7); x.fill(); x.textAlign='left'; },
+  scale(x,v,cx,cy){ x.fillStyle='#c8261c'; eRR(x,cx-38,42,76,150,18); x.fill(); x.fillStyle='#111'; x.fillRect(cx-38,62,76,16); x.fillStyle='#fff'; x.textAlign='center'; x.font=eFont(700,14); x.fillText('CO₂ 5kg',cx,112);
+    x.fillStyle='#e8e2c8'; x.fillRect(cx-30,124,60,46); x.fillStyle='#222'; x.font=eFont(600,10); x.fillText('약제 5.0 kg',cx,140); x.fillText('총중량 FULL',cx,153); x.font=eFont(700,12,true); x.fillText('14.5 kg',cx,167);
+    x.fillStyle='#5d6873'; x.fillRect(cx-95,192,190,14); x.fillStyle='#39424b'; x.fillRect(cx-80,206,160,32);
+    x.fillStyle='#061a0f'; x.fillRect(cx-62,211,124,23); x.fillStyle='#7dff9f'; x.font=eFont(700,20,true); x.fillText(v.val.toFixed(2)+' kg',cx,230); x.textAlign='left'; },
+  date(x,v,cx,cy){ x.fillStyle='#f7f3df'; eRR(x,cx-120,cy-72,240,150,10); x.fill(); x.fillStyle='#2a5a9a'; eRR(x,cx-120,cy-72,240,34,[10,10,0,0]); x.fill();
+    x.textAlign='center'; x.fillStyle='#fff'; x.font=eFont(700,14); x.fillText(v.title,cx,cy-50); x.fillStyle='#555'; x.font=eFont(700,13,true); x.fillText(v.head,cx,cy-14);
+    x.fillStyle='#1a1a1a'; x.font=eFont(700,36,true); x.fillText(v.date,cx,cy+26); x.fillStyle='#777'; x.font=eFont(500,11,true); x.fillText(v.sub,cx,cy+50);
+    x.fillStyle='#333'; for (let k=0;k<34;k++) if ((k*7)%5<3) x.fillRect(cx-60+k*3.5,cy+58,2,12); x.textAlign='left'; },
+  log(x,v,cx,cy){ x.fillStyle='#f3efe2'; x.fillRect(18,40,294,200); x.fillStyle='#2a2a2a'; x.font=eFont(700,13); x.fillText(v.title,28,60);
+    x.strokeStyle='#a9a28e'; x.lineWidth=1; x.font=eFont(600,11); x.fillText('날짜',30,82); x.fillText('결과',130,82); x.fillText('서명',262,82);
+    for (let k=0;k<6;k++){ x.beginPath(); x.moveTo(26,90+k*24); x.lineTo(304,90+k*24); x.stroke(); }
+    v.rows.forEach((d,k)=>{ x.fillStyle='#1f3f8a'; x.font=eFont(500,13,true); x.fillText(d,28,107+k*24); x.font=eFont(500,12); x.fillText(v.res,130,107+k*24); x.font='italic 600 13px serif'; x.fillText('3/O',266,107+k*24); }); },
+  count(x,v,cx,cy){ const cols=v.need>6?4:v.need; const rows=Math.ceil(v.need/cols); const w=46, h=v.need>6?52:90;
+    for (let k=0;k<v.need;k++){ const X=cx-cols*w/2+(k%cols)*w+8, Y=cy-rows*h/2+Math.floor(k/cols)*h+6; x.strokeStyle='#4a5866'; x.lineWidth=2; x.strokeRect(X,Y,w-16,h-12);
+      if (k<v.n){ x.fillStyle=v.need>6?'#d8463a':'#f06a1a'; x.fillRect(X+4,Y+8,w-24,h-24); x.fillStyle='#f4f1e8'; x.fillRect(X+4,Y+8,w-24,6); } }
+    x.fillStyle='#e8eef2'; x.textAlign='center'; x.font=eFont(700,15); x.fillText(v.label,cx,H_CARD-14); x.textAlign='left'; },
+  lamp(x,v,cx,cy){ x.fillStyle='#3a4048'; eRR(x,cx-125,48,250,190,10); x.fill(); x.fillStyle='#061018'; x.fillRect(cx-105,62,210,44); x.fillStyle='#8fe3ff'; x.font=eFont(700,14,true); x.textAlign='center'; x.fillText(v.disp,cx,90);
+    const L=v.lamps||[]; L.forEach(([t,c],k)=>{ const X=cx-(L.length-1)*30+k*60, Y=150; const col={g:'#3dff7a',r:'#ff4a3a',y:'#ffb21a'}[c];
+      x.fillStyle='#1b1f24'; x.beginPath(); x.arc(X,Y,18,0,7); x.fill(); x.fillStyle=col||'#3b3f44'; x.beginPath(); x.arc(X,Y,13,0,7); x.fill(); if (col){ x.fillStyle='rgba(255,255,255,.5)'; x.beginPath(); x.arc(X-4,Y-4,4,0,7); x.fill(); }
+      x.fillStyle='#e8eef2'; x.font=eFont(700,11,true); x.fillText(t,X,Y+34); });
+    x.fillStyle='#c9d3da'; x.fillRect(cx-22,204,44,22); x.fillStyle='#222'; x.font=eFont(700,11,true); x.fillText('TEST',cx,219); x.textAlign='left'; },
+  look(x,v,cx,cy){ (E_LOOK[v.icon]||E_LOOK.plate)(x,v,cx,cy,v.bad); }
+};
+const H_CARD=250;
+const E_LOOK = {
+  pin(x,v,cx,cy,bad){ x.fillStyle='#c8261c'; x.beginPath(); x.arc(cx,cy+140,120,Math.PI*1.25,Math.PI*1.75); x.lineTo(cx,cy+140); x.fill();
+    x.fillStyle='#2b2b2b'; x.beginPath(); x.moveTo(cx-20,cy+30); x.lineTo(cx+110,cy-40); x.lineTo(cx+115,cy-28); x.lineTo(cx-10,cy+40); x.fill(); x.beginPath(); x.moveTo(cx-20,cy+44); x.lineTo(cx+105,cy+8); x.lineTo(cx+108,cy+20); x.lineTo(cx-14,cy+56); x.fill();
+    x.fillStyle='#555'; x.fillRect(cx-34,cy+20,40,50);
+    const px=bad?cx+42:cx+6; x.strokeStyle='#c9ccd0'; x.lineWidth=5; x.beginPath(); x.moveTo(px-50,cy+36); x.lineTo(px+10,cy+36); x.stroke(); x.beginPath(); x.arc(px+28,cy+36,18,0,7); x.stroke();
+    x.strokeStyle='#ffd400'; x.lineWidth=3; if (!bad){ x.beginPath(); x.moveTo(cx+40,cy+46); x.quadraticCurveTo(cx+70,cy+80,cx+90,cy+22); x.stroke(); x.fillStyle='#ffd400'; x.fillRect(cx+60,cy+56,16,10); }
+    else { x.beginPath(); x.moveTo(cx+76,cy+52); x.quadraticCurveTo(cx+80,cy+80,cx+70,cy+96); x.stroke(); x.beginPath(); x.moveTo(cx+98,cy+30); x.quadraticCurveTo(cx+110,cy+60,cx+104,cy+78); x.stroke(); } },
+  hose(x,v,cx,cy,bad){ x.strokeStyle='#1d1d1d'; x.lineWidth=22; x.lineCap='round'; x.beginPath(); x.moveTo(40,70); x.bezierCurveTo(140,40,90,200,260,190); x.stroke(); x.lineCap='butt';
+    x.fillStyle='#3a3a3a'; x.save(); x.translate(262,190); x.rotate(0.15); x.fillRect(0,-12,46,24); x.fillStyle='#8c8f94'; x.fillRect(40,-9,14,18); x.restore();
+    if (bad){ x.strokeStyle='#cfcfcf'; x.lineWidth=1.6; for (const [X,Y] of [[118,104],[176,168]]) { x.beginPath(); x.moveTo(X-8,Y-6); x.lineTo(X-2,Y+1); x.lineTo(X-6,Y+4); x.lineTo(X+4,Y+9); x.stroke(); x.beginPath(); x.moveTo(X+2,Y-8); x.lineTo(X+7,Y-1); x.lineTo(X+5,Y+3); x.stroke(); } } },
+  rust(x,v,cx,cy,bad){ const g=x.createLinearGradient(cx-55,0,cx+55,0); g.addColorStop(0,'#8a1810'); g.addColorStop(.45,'#d83a2c'); g.addColorStop(1,'#7a140e'); x.fillStyle=g; eRR(x,cx-55,46,110,190,22); x.fill();
+    x.fillStyle='#f3efe2'; x.fillRect(cx-55,110,110,46); x.fillStyle='#222'; x.font=eFont(700,13); x.textAlign='center'; x.fillText('FIRE EXTINGUISHER',cx,138); x.textAlign='left';
+    if (bad){ for (let k=0;k<26;k++){ const X=cx-52+Math.random()*104, Y=196+Math.random()*36; x.fillStyle=k%3?'rgba(110,60,20,.85)':'rgba(200,140,80,.7)'; x.beginPath(); x.ellipse(X,Y,4+Math.random()*9,2+Math.random()*5,Math.random()*3,0,7); x.fill(); } } },
+  ring(x,v,cx,cy,bad){ x.strokeStyle=bad?'#e8a57e':'#f06a1a'; x.lineWidth=40; x.beginPath(); x.arc(cx,cy,72,0,7); x.stroke();
+    x.strokeStyle='#e8eef2'; x.lineWidth=40; for (let k=0;k<4;k++){ const a=k*Math.PI/2+Math.PI/4; x.beginPath(); x.arc(cx,cy,72,a-0.09,a+0.09); x.stroke(); }
+    if (bad){ x.strokeStyle='#5a3a2a'; x.lineWidth=1.5; for (const a of [0.4,1.9,2.6,4.2,5.4]) { const X=cx+Math.cos(a)*72, Y=cy+Math.sin(a)*72; x.beginPath(); x.moveTo(X-10,Y-6); x.lineTo(X-2,Y); x.lineTo(X-5,Y+5); x.lineTo(X+8,Y+10); x.stroke(); } } },
+  rope(x,v,cx,cy,bad){ for (let k=0;k<7;k++){ x.strokeStyle=bad?(k%2?'#8c7a52':'#a48f62'):(k%2?'#e2d2a2':'#d1bf88'); x.lineWidth=9; x.beginPath(); x.ellipse(cx,cy+k*3-8,96-k*6,46-k*3,0,0,7); x.stroke(); }
+    x.strokeStyle=bad?'#9a8656':'#d8c79a'; x.lineWidth=9; x.beginPath(); x.moveTo(cx+80,cy+20); x.quadraticCurveTo(cx+120,cy+70,cx+70,cy+92); x.stroke();
+    if (bad){ x.lineWidth=1.5; for (let k=0;k<14;k++){ x.beginPath(); x.moveTo(cx+70,cy+92); x.lineTo(cx+50+Math.random()*30,cy+100+Math.random()*24); x.stroke(); } x.fillStyle='rgba(60,40,20,.55)'; for (const a of [0.5,2.2,3.8]) { x.beginPath(); x.ellipse(cx+Math.cos(a)*90,cy+Math.sin(a)*42,10,5,0,0,7); x.fill(); } } },
+  tape(x,v,cx,cy,bad){ x.fillStyle='#f06a1a'; eRR(x,30,90,280,90,44); x.fill(); const g=x.createLinearGradient(120,90,220,180); g.addColorStop(0,'#cfd8de'); g.addColorStop(.5,'#ffffff'); g.addColorStop(1,'#aeb9c1'); x.fillStyle=g; x.fillRect(130,90,80,90);
+    if (bad){ x.fillStyle='#f06a1a'; x.beginPath(); x.moveTo(130,180); x.lineTo(130,120); x.lineTo(146,128); x.lineTo(158,112); x.lineTo(176,134); x.lineTo(194,118); x.lineTo(210,140); x.lineTo(210,180); x.fill(); x.fillStyle='rgba(120,110,90,.6)'; for (let k=0;k<12;k++) x.fillRect(134+Math.random()*70,140+Math.random()*36,6,3); }
+    x.fillStyle='#94a7b5'; x.font=eFont(500,12); x.fillText('역반사 테이프 (근접)',100,212); },
+  name(x,v,cx,cy,bad){ x.fillStyle='#f06a1a'; eRR(x,24,80,290,110,54); x.fill(); x.fillStyle=bad?'rgba(30,30,30,.14)':'#141414'; x.textAlign='center'; x.font=eFont(700,34,true); x.fillText('SEGYERO',cx,128); x.font=eFont(700,24,true); x.fillText('BUSAN',cx,164);
+    if (bad){ x.fillStyle='rgba(255,255,255,.18)'; for (let k=0;k<30;k++) x.fillRect(40+Math.random()*250,96+Math.random()*80,14,3); } x.textAlign='left'; },
+  lash(x,v,cx,cy,bad){ x.fillStyle='#7c8692'; x.fillRect(30,52,270,10); x.fillRect(80,62,10,150); x.fillRect(240,62,10,150);
+    x.strokeStyle='#f06a1a'; x.lineWidth=30; x.beginPath(); x.arc(cx,cy+10,62,0,7); x.stroke(); x.fillStyle='#5f6873'; x.fillRect(cx-30,58,14,30); x.fillRect(cx+16,58,14,30);
+    if (bad){ x.strokeStyle='#d8c79a'; x.lineWidth=5; for (let k=0;k<4;k++){ x.beginPath(); x.moveTo(cx-80+k*8,58); x.lineTo(cx-40+k*10,cy+30-k*6); x.stroke(); x.beginPath(); x.moveTo(cx+80-k*8,58); x.lineTo(cx+44-k*10,cy+34-k*4); x.stroke(); } x.fillStyle='#c4b07c'; x.beginPath(); x.arc(cx-44,cy+24,9,0,7); x.fill(); x.beginPath(); x.arc(cx+46,cy+26,9,0,7); x.fill(); } },
+  weak(x,v,cx,cy,bad){ x.fillStyle='#f4f4f0'; eRR(x,14,70,120,90,40); x.fill(); x.fillStyle='#b3221a'; x.font=eFont(700,11); x.fillText('LIFERAFT',44,120);
+    x.fillStyle='#7c8692'; x.fillRect(240,190,60,10); x.strokeStyle='#5d6873'; x.lineWidth=6; x.beginPath(); x.arc(270,182,10,Math.PI,0); x.stroke(); x.fillStyle='#94a7b5'; x.font=eFont(500,11); x.fillText('갑판 고정점',236,222);
+    x.fillStyle='#2f6db3'; x.fillRect(150,150,30,36); x.fillStyle='#e8eef2'; x.fillText('HRU',152,204);
+    x.strokeStyle='#e8e2c8'; x.lineWidth=3; x.beginPath(); x.moveTo(134,130); x.quadraticCurveTo(170,130,165,150); x.stroke();
+    x.strokeStyle='#ff5d52'; x.lineWidth=4; x.beginPath(); x.ellipse(bad?205:222,bad?200:176,10,6,0.4,0,7); x.stroke(); x.fillStyle='#ff9a8f'; x.fillText('약한 고리',bad?180:200,bad?230:160);
+    x.strokeStyle='#e8e2c8'; x.lineWidth=3; x.beginPath(); x.moveTo(165,186); if (bad){ x.quadraticCurveTo(220,175,262,182); x.stroke(); } else { x.lineTo(214,178); x.stroke(); x.beginPath(); x.moveTo(231,178); x.lineTo(262,182); x.stroke(); }
+    x.strokeStyle='#e8e2c8'; x.beginPath(); x.moveTo(134,110); x.bezierCurveTo(200,60,250,120,262,178); x.setLineDash([4,4]); x.stroke(); x.setLineDash([]); x.fillStyle='#94a7b5'; x.fillText('페인터',196,84); },
+  hook(x,v,cx,cy,bad){ x.fillStyle='#f4f4f0'; eRR(x,40,70,250,110,55); x.fill(); x.fillStyle=bad?'#6a7a96':'#2b4d7a'; x.fillRect(bad?120:126,bad?58:64,16,bad?140:128); x.fillRect(bad?200:206,bad?58:64,16,bad?140:128);
+    x.fillStyle=bad?'#8a5a2a':'#9aa3ab'; x.fillRect(150,196,46,18); x.strokeStyle=bad?'#8a5a2a':'#9aa3ab'; x.lineWidth=6; x.beginPath(); x.arc(173,196,12,Math.PI,0); x.stroke();
+    if (bad){ x.fillStyle='rgba(120,70,20,.8)'; for (let k=0;k<10;k++){ x.beginPath(); x.arc(152+Math.random()*44,198+Math.random()*16,2+Math.random()*3,0,7); x.fill(); } } },
+  wire(x,v,cx,cy,bad){ for (let k=0;k<6;k++){ x.strokeStyle=k%2?'#9aa3ab':'#c3cad0'; x.lineWidth=6; x.beginPath(); for (let X=10;X<=320;X+=6){ const Y=cy-12+k*5+Math.sin(X/12+k)*4; X===10?x.moveTo(X,Y):x.lineTo(X,Y); } x.stroke(); }
+    if (bad){ x.strokeStyle='#c3cad0'; x.lineWidth=2; for (let k=0;k<7;k++){ x.beginPath(); x.moveTo(160+k*3,cy-6); x.lineTo(150+k*8,cy-34-Math.random()*12); x.stroke(); } x.fillStyle='rgba(140,70,20,.7)'; for (let k=0;k<14;k++){ x.beginPath(); x.arc(120+Math.random()*100,cy-10+Math.random()*30,3+Math.random()*4,0,7); x.fill(); } } },
+  zip(x,v,cx,cy,bad){ x.fillStyle='#e25a10'; x.fillRect(cx-90,40,180,200); x.fillStyle='#2b2b2b'; x.fillRect(cx-8,40,16,200); x.fillStyle='#c9ccd0'; for (let Y=44;Y<236;Y+=7){ x.fillRect(cx-9,Y,8,4); x.fillRect(cx+1,Y+3,8,4); }
+    const sy=bad?120:200; x.fillStyle='#8c949b'; eRR(x,cx-16,sy,32,26,5); x.fill(); x.fillRect(cx-5,sy+24,10,22);
+    if (bad){ x.fillStyle='rgba(220,230,210,.85)'; for (let k=0;k<20;k++){ x.beginPath(); x.arc(cx-12+Math.random()*24,sy-30+Math.random()*30,1.5+Math.random()*3,0,7); x.fill(); } x.fillStyle='rgba(120,70,20,.7)'; for (let k=0;k<8;k++){ x.beginPath(); x.arc(cx-8+Math.random()*16,sy-10+Math.random()*12,2,0,7); x.fill(); } } },
+  valve(x,v,cx,cy,bad){ x.fillStyle='#b3221a'; x.fillRect(cx-16,cy-10,32,120); x.fillRect(cx-60,cy+30,120,30); x.fillStyle='#555'; x.fillRect(cx-6,cy-50,12,44);
+    x.strokeStyle='#b3221a'; x.lineWidth=8; x.beginPath(); x.arc(cx,cy-56,44,0,7); x.stroke(); for (let k=0;k<4;k++){ const a=k*Math.PI/2+0.3; x.beginPath(); x.moveTo(cx,cy-56); x.lineTo(cx+Math.cos(a)*44,cy-56+Math.sin(a)*44); x.stroke(); }
+    if (bad){ x.fillStyle='#6fb6ff'; for (let k=0;k<5;k++){ x.beginPath(); const X=cx+18, Y=cy-2+k*18; x.moveTo(X,Y); x.quadraticCurveTo(X+7,Y+10,X,Y+12); x.quadraticCurveTo(X-7,Y+10,X,Y); x.fill(); } x.fillStyle='rgba(140,80,20,.75)'; for (let k=0;k<8;k++){ x.beginPath(); x.arc(cx-8+Math.random()*16,cy-12+Math.random()*10,3,0,7); x.fill(); } } },
+  plate(x,v,cx,cy,bad){ x.fillStyle=bad?'#3a2626':'#263240'; eRR(x,24,50,282,180,12); x.fill(); x.strokeStyle=bad?'#ff5d52':'#46c6cf'; x.lineWidth=2; x.stroke();
+    const sym={nozzle:'노즐',spanner:'스패너',box:'보관함',plate:'표기',kit:'비품',suit:'장구',whistle:'호루라기'}[v.icon]||'점검';
+    x.fillStyle='#94a7b5'; x.font=eFont(700,14); x.textAlign='center'; x.fillText('[ '+sym+' ]',cx,84); x.fillStyle='#e8eef2'; x.font=eFont(700,17); eWrap(x,v.txt,cx,124,250,26); x.textAlign='left'; }
+};
+
+/* --- 1항사 보고 --- */
+function eResult(){ const st=G.quests.safety; const r={found:[],wrong:[],missed:[],fa:[],total:0};
+  SAFETY.forEach((it,i)=>{ const d=st.def[i], v=st.res[i]; if (d>=0){ r.total++; if (v?.v==='bad' && v.p===d) r.found.push(i); else if (v?.v==='bad') r.wrong.push(i); else r.missed.push(i); } else if (v?.v==='bad') r.fa.push(i); });
+  return r; }
+function eReport(n){
+  const st=G.quests.safety, r=eResult(), mins=Math.round((G.t-st.t0)/60), T=i=>E_TYPES[SAFETY[i].type];
+  const row=(i,cls,tag)=>`<tr><td>${SAFETY[i].name}</td><td>${T(i).pts[st.def[i]>=0?st.def[i]:st.res[i].p].n}</td><td class="${cls}">${tag}</td></tr>`;
+  openPanel({ name:'safetyRep', el:$('mg'), open(){ const el=this.el;
+    el.innerHTML=`<div class="ph"><b>결함 보고서</b><span>소화·구명 설비 월간 점검 · ${eFD(E_TODAY)} · 보고: 3항사 → 1항사</span></div>
+      <div class="eRep"><div class="big"><div><b>${r.found.length+r.wrong.length} / ${r.total}</b>결함 발견</div><div><b>${r.fa.length}</b>오판정</div><div><b>${Math.floor(mins/60)}:${String(mins%60).padStart(2,'0')}</b>소요 시간</div><div><b>${st.hints}</b>힌트</div></div>
+      <table>${r.found.map(i=>row(i,'p','✔ 발견')).join('')}${r.wrong.map(i=>row(i,'w','△ 항목 착오')).join('')}${r.missed.map(i=>row(i,'n','✖ 놓침')).join('')}${r.fa.map(i=>row(i,'n','오판정 (실제 양호)')).join('')}</table>
+      <p class="hint">1항사: "결함은 어떻게 처리할 거야?"</p>
+      <div class="mgbtns" style="display:grid;grid-template-columns:1fr"><button id="eR1">① 교체 부품 청구서만 올린다</button><button id="eR2">② PMS(계획정비시스템)에 결함만 기록한다</button><button class="pri" id="eR3">③ 둘 다 — PMS 결함 기록 + 부품 청구, 조치 완료까지 추적</button></div></div>`;
+    $('eR1').onclick=()=>eFinish(1,r,n); $('eR2').onclick=()=>eFinish(2,r,n); $('eR3').onclick=()=>eFinish(3,r,n); }, key(e){ if (/^[123]$/.test(e.key)){ eFinish(+e.key,r,n); return true; } } });
+}
+function eFinish(c,r,n){
+  const st=G.quests.safety; if (st.state!=='active') return; closePanel(); st.state='done'; st.report=c;
+  addRep(4,'소화·구명 설비 월간 점검 완료');
+  if (r.found.length) addRep(2*r.found.length,`결함 ${r.found.length}건 정확히 발견`);
+  if (r.wrong.length) addRep(r.wrong.length,`결함 ${r.wrong.length}건 발견 (항목 착오)`);
+  if (r.missed.length) addRep(-3*r.missed.length,`결함 ${r.missed.length}건 놓침 — PSC 지적감`);
+  if (r.fa.length) addRep(-r.fa.length,`멀쩡한 장비 결함 처리 ${r.fa.length}건`);
+  if (c===3) addRep(3,'결함 보고: PMS 기록 + 부품 청구'); else addRep(1, c===1?'결함 보고: 부품 청구':'결함 보고: PMS 기록');
+  addMor(2,'점검 완수');
+  const who=n?.name||'1항사 최';
+  if (c===3) say(who,'완벽해. PMS에 남겨야 다음 사람도 알고, 청구까지 해야 실제로 고쳐지지. 선장님께도 보고할게.');
+  else if (c===1) say(who,'청구는 좋은데 PMS에 기록이 없으면 PSC 때 증빙이 안 돼. PMS에도 꼭 남겨.');
+  else say(who,'기록만 하면 안 고쳐져. 교체품 청구서도 같이 올려야지.');
+  if (r.missed.length) say(who,`그리고 ${r.missed.map(i=>SAFETY[i].name).slice(0,2).join(', ')}${r.missed.length>2?' 외':''}… 내가 다시 보니 결함이 있더라. 날짜·게이지 끝까지 봐.`);
+  else if (r.found.length===r.total) say(who,'결함 하나도 안 놓쳤네. 이게 진짜 점검이지!');
+  banner('협업 완료', QUESTS.safety.name, 2.4);
+  if (G.mode==='safety') setTimeout(()=>missionComplete(true), 3200);
+}
+
+/* --- 훅: 1항사 대화 · 미션 자동 시작 · HUD --- */
+HOOK.talk.push((id,n)=>{
+  if (id!=='co') return false; const st=G.quests.safety;
+  if (st.state==='none' && questOffer('co')==='safety'){
+    ask(n.name,'3항사, 소화·구명 설비는 3항사 담당인 거 알지? 이번 달 월간 점검 해 와. 소화기, 소화전·호스, 구명부환, 구명뗏목, 구명정, EPIRB·SART, 화염신호까지 20개야. 점검표 들고 구석구석 돌고, 결함은 어느 항목인지까지 정확히 적어 와.', [
+      {t:'"네, 바로 점검 돌겠습니다!"', fn:()=>safetyActivate(false)}, {t:'"지금은 어렵습니다."', fn:()=>say(n.name,'그래, 나중에 시간 나면.')}]); return true; }
+  if (st.state==='active'){
+    if (st.chk.every(Boolean)){ eReport(n); return true; }
+    const q=questOffer('co'); if (q && q!=='safety') return false;
+    const left=SAFETY.length-st.chk.filter(Boolean).length; say(n.name,`아직 ${left}개 남았네. 점검표(C)에 구역별로 나와 있어. 정 못 찾겠으면 힌트 보기 써.`); return true; }
+  return false;
+});
+HOOK.tick.push(()=>{ if (G.mode==='safety' && G.quests.safety.state==='none' && !G.missionDone){ G.done.dwEnd=true; safetyActivate(true); } });
+HOOK.frame.push(()=>{ const st=G.quests.safety, on=st.state==='active' && $('title').classList.contains('hidden');
+  eChip.classList.toggle('hidden', !on); tChk.classList.toggle('hidden', !on);
+  if (on){ const t=`📋 점검표 (C) · ${st.chk.filter(Boolean).length}/${SAFETY.length}`; if (eChip.textContent!==t) eChip.textContent=t; } });
+
+/* --- 미션 · 브리핑 · 팁 --- */
+// 미션 시작 시각(13:00) 이전의 생활 이벤트(점심 방송 등)가 한꺼번에 뜨지 않게 건너뛴다
+EVENTS.unshift({id:'eSafetySkip', g:'life', t:0, fn:()=>{ if (G.mode==='safety') for (const e of EVENTS) if (e.g==='life' && e.t<G.t) G.done[e.id]=true; }});
+MISSIONS.safety = {groups:[], t:at(1,13,0), area:['deck',2,-34,0], title:'설비 점검', sub:'13:00 · 소화·구명 설비 월간 점검'};
+BRIEF.safety = {h:'설비 점검 · 소화·구명 설비 탐험', b:'<b>목표</b> 배 곳곳의 소화·구명 설비 20개를 찾아 점검하고 1항사에게 결함 보고하기<br><br>① <b>C</b> (또는 📋 버튼) 점검표: 구역별 남은 장비 확인<br>② 장비 가까이(약 6 m) 가면 반짝임 → <b>E</b>로 점검 카드<br>③ 항목을 하나씩 눌러 확인 → <b>양호</b> 또는 <b>결함(어느 항목인지)</b> 기록<br>④ 게이지 바늘 · 유효기간을 오늘 날짜와 꼭 비교!<br><br>못 찾겠으면 점검표의 <b>힌트 보기</b> (시간 3분 소모).'};
+Object.assign(TIPS_TXT, { safety:['LSA · FFA 점검이란?','<b>LSA</b>(Life-Saving Appliances, 구명설비): 구명정·구명뗏목·구명부환·구명동의·EPIRB·SART·화염신호.<br><b>FFA</b>(Fire-Fighting Appliances, 소화설비): 소화기·소화전·호스·소방원 장구·비상소화펌프·화재탐지반.<br><br>SOLAS에 따라 <b>매주·매월 점검하고 기록</b>해야 하며, 보통 <b>3항사</b> 담당입니다. 유효기간 지난 장비는 PSC(항만국통제)에서 지적·출항정지 사유가 돼요.<br><br><b>C</b> 점검표 · 장비 근처에서 <b>E</b> 점검 카드'] });
+{ const mb=document.createElement('button'); mb.dataset.m='safety'; mb.innerHTML='설비 점검 <small>소화·구명 설비 탐험</small>'; mb.onclick=()=>showIntro('safety');
+  const life=document.querySelector('#menu [data-m="life"]'); life ? life.after(mb) : $('menu').append(mb); }
+window.__safetyE = { SAFETY, E_TYPES, eInsp, eClip, eReport, eResult, eHint, eToggleClip, eNearest, checkSafety, eFinish };
 /* ---------- [/모듈 E] ---------- */
 
 /* ---------- [모듈 F] 재미·몰입 (도전 과제 · 무한 당직 등) ---------- */
