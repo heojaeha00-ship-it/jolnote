@@ -1609,7 +1609,7 @@ function talk(id){
 /* ============================ 생활 ============================ */
 function trayBlock(){ if (G.tray){ say('조리장 오', G.tray==='full'?'밥 들고 어디 가! 앉아서 먹어.':'식판은 퇴식구에 반납하고 가야지!'); return true; } return false; }
 function takeTray(){ tip('meal'); const key=dayOf(G.t)+mealNow(); if (G.meals[key]){ say('조리장 오','아까 먹었잖아! 배 터진다.'); return; }
-  fade(()=>{ G.t+=3*60; G.tray='full'; camTray.userData.food.visible=true; }, 350, '배식 받는 중…'); say('나 (3항사)','밥, 미역국, 제육 조금 많이… 김치, 나물. 좋다.'); }
+  fade(()=>{ G.t+=3*60; G.tray='full'; camTray.userData.food.visible=true; }, 350, '배식 받는 중…'); say('나 (3항사)', mbTrayLine()); }
 function eatSeat(){ fade(()=>{ player.x=-5.1; player.s=-45; player.yaw=90; player.face=90; player.pitch=0.35; G.seated=true; G.t+=20*60; G.tray='empty'; camTray.userData.food.visible=false;
     G.meals[dayOf(G.t)+mealNow()]=true; G.fatigue=clamp(G.fatigue-10,0,100); addMor(3,'든든한 식사'); }, 600, '식사 중…');
   const near=Object.values(NPC).filter(n=>n.area==='mess' && n.goal?.act==='eat'); if (near.length) setTimeout(()=>say(near[0].name, ['3항사 오늘 당직 어땠어?','제육 맛있지? 조리장님 솜씨 최고야.','밥 많이 먹어, 당직 서려면.'][Math.floor(Math.random()*3)]),900); }
@@ -2321,6 +2321,404 @@ HOOK.frame.push(()=>{ if (window.__game && !window.__game.helmOrder) Object.assi
 /* ---------- [/모듈 A] ---------- */
 
 /* ---------- [모듈 B] 식당 생활 · 심부름 이동 ---------- */
+// 조리원 NPC 추가 (NPC_DEF 확장 + 생성 — 핵심 루프와 같은 형식)
+NPC_DEF.mess = {name:'조리원 박', shirt:0xffffff, pants:0x3a3a3a};
+{ const id='mess', d=NPC_DEF.mess; const m=makePerson(d); m.add(m.userData.tag = nameTag(d.name)); shipG.add(m);
+  NPC[id]={id, ...d, mesh:m, area:'off', x:0, s:0, face:0, v:0, talkIdx:0, lbl:'', goal:null, path:null, lt:0, seed:Object.keys(NPC).length, jit:Math.random()*10-5, spd:2.0+Math.random()*0.5}; m.visible=false;
+  const ht=makeTray(); ht.position.set(0,1.02,-0.4); ht.visible=false; m.add(ht); NPC[id].handTray=ht; const tt=makeTray(); tt.visible=false; shipG.add(tt); NPC[id].tableTray=tt; }
+ROUT.mess=[[5.5,19.5,PL('mess',5.45,-48.0,180,'stand','배식 보조')]];
+MUSTER.push('mess');
+// 조리모 · 앞치마
+for (const [id,tall,apr] of [['cook',0.3,0xf2f2f2],['mess',0.13,0x6f8fa8]]){ const g=NPC[id].mesh;
+  const hat=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.18,tall,14),M.white); hat.position.set(0,1.92+tall/2,0); g.add(hat);
+  const ap=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.75,0.02),lam(apr)); ap.position.set(0,1.0,-0.16); g.add(ap); }
+for (const n of Object.values(NPC)) n.mesh.rotation.order='YXZ';
+
+const MB = { taken:0, dirty:0, mealK:null, errand:null, cupUntil:0, drink:{}, lastRev:null, menuK:'', tvT:0, prevTray:false, dw:{}, lightK:'' };
+const MB_MEALS=[[420,480],[690,765],[1020,1080]];
+const MB_PANX=[-1.6,-0.55,0.5,1.5,2.5];
+const mbMd = () => (G.t%86400)/60;
+const mbS=(a,x,s,f,act,lbl,d,hold,o)=>({a,x,s,f,act,lbl,d,hold:hold||null,...(o||{})});
+const mbGal=(lbl,d,hold,o)=>mbS('mess',4.1,-49.85,180,'galley',lbl,d,hold,{hide:true,...(o||{})});
+const MB_FRIDGE=[6.6,-37.6,90], MB_TRAYSP=[-2.65,-48.75,180], MB_RET=[5.45,-48.8,180], MB_SERVE=[4.1,-48.7,180], MB_COF=[-6.85,-43.5,270];
+const MB_WIPE=[[1.95,-44,90],[-1.95,-42,270],[5.05,-42,270],[-5.05,-44,90]];
+const mbW=(i,d)=>mbS('mess',...MB_WIPE[i],'wipe','테이블 닦기',d,'rag');
+const MB_SEQ = {
+  prep:[mbGal('주방 · 조리 중',8), mbS('mess',...MB_FRIDGE,'pick','식재료 꺼내기',2.5), mbGal('주방 · 조리 중',6,'box')],
+  refill:MB_PANX.flatMap((x,i)=>[mbGal('음식 담는 중',1.5), mbS('mess',x,-48.75,180,'place',i===1?'국 냄비 올리기':'배식대 채우기',2,'pot')]),
+  serve:[mbS('mess',...MB_SERVE,'stand','배식 관리',10), mbGal('국 데우는 중',3), mbS('mess',-0.55,-48.75,180,'place','국 보충',2,'pot'), mbS('mess',...MB_SERVE,'stand','배식 관리',5)],
+  clear:MB_PANX.flatMap((x,i)=>[mbS('mess',x,-48.75,180,'place','배식대 정리',1.5), mbGal('주방 정리',2.5,'pot')]),
+  cookSnack:[mbGal('간식 준비',4), mbS('mess',0.5,-48.75,180,'place','간식 내놓기',2,'plate'), mbS('mess',...MB_COF,'brew','커피 한 잔',2.5), mbS('mess',1.9,-45,90,'sit','커피 한 잔',21.5,'cup')],
+  mPrep:[mbGal('주방 · 밥 짓기',7), mbS('mess',...MB_FRIDGE,'pick','식재료 꺼내기',2), mbGal('주방 · 재료 손질',5,'box')],
+  mPre:[mbGal('식판 꺼내는 중',3), mbS('mess',...MB_TRAYSP,'place','식판 · 수저 채우기',3,'stack'), {...mbW(0,3.5),on:'restock'}, mbW(1,3.5), mbW(2,3.5), mbW(3,3.5), mbS('mess',5.6,-47.4,180,'stand','배식 보조',5)],
+  mMeal:[mbW(0,4), mbW(1,4), mbS('mess',5.6,-47.4,180,'stand','식당 정리',4), mbGal('식판 가지러',3), mbS('mess',...MB_TRAYSP,'place','식판 보충',2,'stack'), mbS('mess',5.6,-47.4,180,'stand','식당 정리',3,null,{on:'restock6'})],
+  mPost:[mbW(0,4), mbW(1,4), mbW(2,4), mbW(3,4), mbS('mess',...MB_RET,'place','퇴식구 정리',2), mbGal('식판 설거지',7,'stack',{on:'collect'}), mbS('mess',...MB_TRAYSP,'place','깨끗한 식판 채우기',3,'stack'),
+    mbS('mess',0,-44.5,180,'mop','바닥 걸레질',5,'mop',{on:'restock'}), mbS('mess',-6.2,-40.8,0,'mop','바닥 걸레질',5,'mop'), mbGal('주방 정리',7)],
+  mTrash:[mbGal('쓰레기 정리',2), mbS('deck',9.5,-53.6,90,'place','쓰레기 분리배출',10,'bag'), mbGal('주방 · 설거지',8)],
+  mSnack:[mbS('mess',...MB_COF,'brew','커피 · 간식 준비',4), mbW(0,3), mbW(2,3), mbGal('주방 · 설거지',20)],
+};
+function mbRun(name, steps, tMin, loop, lbl){
+  let tot=0; for (const st of steps) tot+=st.d;
+  let m = loop ? ((tMin%tot)+tot)%tot : tMin; if (!loop && m>=tot) return null;
+  const k = loop ? Math.floor(tMin/tot) : 0; let i=0;
+  for (; i<steps.length-1; i++){ if (m<steps[i].d) break; m-=steps[i].d; }
+  const st=steps[i]; const p=PL(st.a,st.x,st.s,st.f,st.act,(lbl && st.hide)?lbl:st.lbl);
+  p.hold=st.hold; p.hide=!!st.hide; p.on=st.on; p.mbKey=name+'#'+k+'.'+i; return p;
+}
+function mbCookPL(md){
+  if (md<330 || md>=1170) return null;
+  for (const [M,E] of MB_MEALS){
+    if (md>=M-20 && md<M) return mbRun('cR'+M, MB_SEQ.refill, md-(M-20), false) || mbRun('cS'+M, MB_SEQ.serve, 0, true);
+    if (md>=M && md<E) return mbRun('cS'+M, MB_SEQ.serve, md-M, true);
+    if (md>=E && md<E+20) return mbRun('cC'+M, MB_SEQ.clear, md-E, false);
+  }
+  for (const t0 of [600,900]) if (md>=t0 && md<t0+30) return mbRun('cK'+t0, MB_SEQ.cookSnack, md-t0, false);
+  if (md>=810 && md<900) return OFF('휴식');
+  return mbRun('cP', MB_SEQ.prep, md-330, true, md>=1100?'주방 · 마감 정리':md<420?'주방 · 아침 준비':null);
+}
+function mbMessPL(md){
+  if (md<330 || md>=1170) return null;
+  for (const [M,E] of MB_MEALS){
+    if (md>=M-25 && md<M) return mbRun('mR'+M, MB_SEQ.mPre, md-(M-25), false);
+    if (md>=M && md<E) return mbRun('mM'+M, MB_SEQ.mMeal, md-M, true);
+    if (md>=E && md<E+45) return mbRun('mA'+M, MB_SEQ.mPost, md-E, false);
+    if (M!==420 && md>=E+45 && md<E+65) return mbRun('mT'+M, MB_SEQ.mTrash, md-E-45, false);
+  }
+  for (const t0 of [600,900]) if (md>=t0 && md<t0+30) return mbRun('mK'+t0, MB_SEQ.mSnack, md-t0, false);
+  if (md>=830 && md<900) return OFF('휴식');
+  return mbRun('mP', MB_SEQ.mPrep, md-330, true);
+}
+function mbPanOn(i, md){
+  for (const [M,E] of MB_MEALS){
+    if (md>=M-20 && md<M) return md-(M-20) >= i*3.5+2.8;
+    if (md>=M && md<E) return true;
+    if (md>=E && md<E+20) return md-E < i*4+1.5;
+  }
+  return false;
+}
+// 선교 당직 중 실습생·조타수 위치 순환
+const MB_POSTS = {
+  cadet:[[-4.7,-40.35,0,'watch','레이더 관찰',7],[11.3,-39.5,40,'watch','우현 윙 견시',6],[5.3,-44.2,180,'write','항해일지 보조',6],[-0.2,-41.7,0,'stand','전방 견시',5],[-11.3,-39.5,320,'watch','좌현 윙 견시',6]],
+  ab:[[-1.8,-40.6,0,'watch','견시',11],[-11.3,-39.2,320,'watch','좌현 윙 견시',5],[-1.8,-40.6,0,'watch','전방 견시',9],[11.3,-39.2,40,'watch','우현 윙 견시',5]],
+};
+const MB_POSTSEQ = { cadet:MB_POSTS.cadet.map(p=>mbS('bridge',p[0],p[1],p[2],p[3],p[4],p[5])), ab:MB_POSTS.ab.map(p=>mbS('bridge',p[0],p[1],p[2],p[3],p[4],p[5])) };
+function mbPostPL(id, base){
+  const p=mbRun('post'+id, id==='cadet'?MB_POSTSEQ.cadet:MB_POSTSEQ.ab, G.t/60+(id==='abk'?13:0), true);
+  if (base.lbl?.startsWith('정박')) p.lbl='정박 '+p.lbl; return p;
+}
+// 갑판 작업: 공구를 들고 자리 옮겨 가며 작업
+function mbDeckPL(id, base){
+  const key=id+'|'+base.lbl+'|'+base.x+'|'+base.s; let seq=MB.dw[key];
+  if (!seq){
+    const hold = base.lbl.includes('페인트')?'paint': base.lbl.includes('계류')?'rope': base.lbl.includes('정리')?'box':'toolbox';
+    const cand=[[base.x,base.s],[base.x,base.s+3.2],[base.x,base.s-3.2],[base.x+(base.x>0?-1.2:1.2),base.s+1.6]].filter(p=>npcOK('deck',p[0],p[1]));
+    seq=[]; const store = base.s>10 ? [3.0,45.6,0] : [-9.7,-33.9,270]; const dist=Math.hypot(store[0]-base.x, store[1]-base.s);
+    if (dist<45) seq.push(mbS('deck',store[0],store[1],store[2],'pick',hold==='paint'?'페인트 가지러':'공구 챙기기',dist/6+2));
+    cand.forEach((p,i)=>{ seq.push(mbS('deck',p[0],p[1],base.f,'work',base.lbl,7,hold)); if (i===1){ const q=[p[0]+(p[0]>0?-1:1),p[1]+1.4]; if (npcOK('deck',...q)) seq.push(mbS('deck',q[0],q[1],p[0]>0?90:270,'stand','작업 상태 점검',2,hold)); } });
+    MB.dw[key]=seq;
+  }
+  return mbRun('dw'+key, seq, G.t/60+NPC[id].seed*4, true);
+}
+// 간식(커피) 타임
+const MB_SNACKS=[{t:600, ids:['bosun','os','co','ce','so']},{t:900, ids:['bosun','os','abk','cadet','ce','co']}];
+const MB_SNSPOT=[[1.9,-41,90,'sit'],[5.1,-41,270,'sit'],[-6.6,-40.6,37,'stand'],[-5.2,-40.2,297,'stand'],[-6.2,-38.9,167,'stand'],[1.9,-43,90,'sit']];
+function mbSnackPL(id, base, md){
+  if (base.a==='bridge' || base.a==='mess' || base.act==='follow' || /당직|대기|클리트|훈련/.test(base.lbl||'')) return null;
+  for (const S of MB_SNACKS){ const k=S.ids.indexOf(id); if (k<0) continue; const t=md-S.t; if (t<k*1.2 || t>=33) continue;
+    const n=NPC[id]; const key=S.t+'@'+dayOf(G.t); if (n.mbSn?.key!==key) n.mbSn={key, brewed:0};
+    if (n.mbSn.brewed<1.5){ // 커피머신 앞 2자리 + 줄 서기
+      const q=S.ids.filter((o,j)=>{ const t2=md-S.t; const m2=NPC[o].mbSn; return t2>=j*1.2 && (!m2 || m2.key!==key || m2.brewed<1.5) && NPC[o].area!=='off'; }); const j=Math.max(0,q.indexOf(id));
+      const spot = j===0?[-6.85,-43.1,270,'brew','커피 타는 중']: j===1?[-6.85,-43.9,270,'brew','커피 타는 중']: [-5.9,-42.0+(j-2)*0.8,250,'stand','커피 차례 기다리는 중'];
+      const p=PL('mess',...spot); p.mbBrew=j<2; p.mbSnack=true; return p; }
+    const sp=MB_SNSPOT[k]; const p=PL('mess',sp[0],sp[1],sp[2],sp[3],S.t===600?'오전 커피 타임':'오후 간식 타임'); p.hold='cup'; p.mbSnack=true; return p;
+  }
+  return null;
+}
+// 저녁 여가 · 야식
+function mbEveningPL(id, base, md){
+  const free = HIDDEN(base.a) || (base.a==='mess' && base.act==='sit');
+  if (!free) return null;
+  if (md>=1140 && md<1320){ if (id==='ce') return PL('mess',-1.9,-41,270,'sit','바둑 한 판'); if (id==='capt' && HIDDEN(base.a)) return PL('mess',-5.1,-41,90,'sit','바둑 한 판'); }
+  if (md>=1200 && md<1320){ if (id==='os') return PL('mess',-1.9,-45,270,'sit','카드 게임'); if (id==='abk') return PL('mess',-5.1,-45,90,'sit','카드 게임'); }
+  if (md>=1400 && md<1435 && HIDDEN(base.a)){
+    if (id==='so'){ if (md<1413){ const p=PL('mess',4.1,-49.85,180,'galley','야식 라면 끓이는 중'); p.hide=true; return p; } const p=PL('mess',1.9,-45,90,'sit','야식 라면'); p.hold='bowl'; p.chop=md>=1415; return p; }
+    if (id==='cadet' && md>=1405){ const p=PL('mess',5.1,-45,270,'sit',md<1414?'라면 기다리는 중':'야식 라면'); p.chop=md>=1415; return p; }
+  }
+  return null;
+}
+// 커피 심부름
+function mbErrandPL(){
+  const e=MB.errand;
+  if (e.ph==='go') return PL('mess',...MB_COF,'stand','커피 타러 가는 중');
+  if (e.ph==='brew'){ const p=PL('mess',...MB_COF,'brew','커피 내리는 중'); p.hold=null; return p; }
+  let p;
+  if (player.area==='bridge'){
+    const y=player.yaw*D2R; const cands=[[Math.sin(y)*1.1,Math.cos(y)*1.1],[Math.cos(y)*1.1,-Math.sin(y)*1.1],[-Math.cos(y)*1.1,Math.sin(y)*1.1],[-Math.sin(y)*1.1,-Math.cos(y)*1.1]];
+    const c=cands.find(([dx,ds])=>npcOK(player.area,player.x+dx,player.s+ds)) || [0,0];
+    p=PL(player.area,player.x+c[0],player.s+c[1],0,'follow','커피 배달 중');
+  } else p=PL('bridge',1.8,-41.8,0,'stand','커피 들고 대기');
+  p.hold='cup'; return p;
+}
+function mbOrderCoffee(from){
+  const w=G.watch, n=NPC[from];
+  if (MB.errand){ say(n.name,'커피 지금 가지러 갔습니다! 조금만 기다리십시오.'); return; }
+  if ((w?.coffeeN||0)>=2){ say(n.name,'항사님, 벌써 두 잔째십니다… 위 상하십니다. 이따 드시죠!'); return; }
+  let who=null;
+  if (NPC.cadet.area==='bridge' && NPC.cadet.goal?.a==='bridge') who='cadet';
+  else if (ship.mode==='AUTO' && NPC.ab.area==='bridge') who='ab';
+  if (!who){ say(n.name,'지금은 조타 중이라 자리를 비울 수가 없습니다. 교대하고 타 드리겠습니다!'); return; }
+  if (from==='ab' && who==='cadet') say('조타수 정','실습생! 항사님 커피 한 잔, 블랙으로!');
+  say(NPC[who].name,'네, 다녀오겠습니다!');
+  MB.errand={who, ph:'go', t:G.t}; if (w) w.coffeeN=(w.coffeeN||0)+1;
+}
+function mbDeliver(n){
+  const first=!MB.gotCoffee; MB.gotCoffee=true; const fx=first?12:8;
+  say(n.name,'항사님, 커피 나왔습니다. 블랙입니다!'); say('나 (3항사)','고마워. 잘 마실게.');
+  G.fatigue=clamp(G.fatigue-fx,0,100); toast('커피 · 피로 -'+fx,'good'); try{ sfx.ding(); }catch(_){}
+  MB.cupUntil=G.t+20*60; MB.errand=null;
+}
+function mbCadetExplain(l){
+  if (l.includes('레이더')) return '레이더로 주변 물표 거리랑 방위 보고 있습니다. 변화 없는 방위면 충돌 위험이라고 배웠습니다!';
+  if (l.includes('윙')) return '윙에서 육안 견시 중입니다. 쌍안경으로 보니 수평선 깨끗합니다!';
+  if (l.includes('일지')) return '정시 위치랑 침로, 기상 기록하는 거 보고 있습니다. 항해일지는 법정 서류라고 하셨죠?';
+  return '전방 견시 중입니다! 이상 없습니다.';
+}
+// 우선순위 결정: 기존 배치(base)를 먼저 구하고, 그 위에 생활 동작을 덧씌운다
+let mbIn=false;
+HOOK.npcPlace.push(id=>{
+  if (mbIn) return null;
+  if ((id==='cook'||id==='mess') && (G.phase==='anchoring'||G.phase==='berthing') && !G.emg){ const md=mbMd(); return id==='cook'?mbCookPL(md):mbMessPL(md); } // 입출항 중에도 주방은 돌아간다
+  if (G.phase!=='free' || G.emg) return null;              // 회식·훈련·앵커링·접안·비상은 손대지 않음
+  if (ship.mode==='HAND' && (id==='ab'||id==='abk')) return null; // 수동 조타 중 조타수는 모듈 A 담당
+  mbIn=true; let base; try { base=npcPlace(id); } finally { mbIn=false; }
+  const md=mbMd();
+  if (MB.errand?.who===id) return mbErrandPL();
+  if (G.rev?.type==='coffee' && !G.rev.done && id===G.rev.who && (HIDDEN(base.a) || base.act==='patrol')) return PL('deck',2.4,-33.4,0,'stand','커피 기다리는 중');
+  if (id==='cook'){ const p=mbCookPL(md); if (questOffer('cook') || G.quests.food.state==='active'){ if (!p || HIDDEN(p.a)) return null; if (p.hide){ const q=PL('mess',...MB_SERVE,'stand',p.lbl); q.hold=p.hold; q.mbKey=p.mbKey; return q; } } return p; } // 부탁할 일이 있으면 주방에 숨지 않음
+  if (id==='mess') return mbMessPL(md);
+  if ((id==='cadet'||id==='ab'||id==='abk') && base.a==='bridge' && (base.act==='watch'||base.act==='stand') && !G.enc) return mbPostPL(id, base);
+  const sn=mbSnackPL(id, base, md); if (sn) return sn;
+  const ev=mbEveningPL(id, base, md); if (ev) return ev;
+  if (['bosun','os','ab','abk','cadet'].includes(id) && base.a==='deck' && base.act==='work' && base.lbl!=='클리트 수리') return mbDeckPL(id, base);
+  return null;
+});
+
+/* --- 소품 (손에 드는 물건) --- */
+const MB_M = { cup:M.white, coffee:lam(0x3b2414), pot:lam(0xa9b2ba), card:lam(0xb7894f), bag:lam(0x1a1d22), rag:lam(0xe8d36a), tool:lam(0xc0392b), paint:lam(0x2d6fb0), rope:lam(0xd8c79a), ramen:lam(0xe0a030), noodle:lam(0xf1d98a), mop:lam(0x9a8f7a) };
+function mbCupMesh(){ const g=new THREE.Group(); const c=new THREE.Mesh(new THREE.CylinderGeometry(0.055,0.045,0.11,10),MB_M.cup); g.add(c); const t=new THREE.Mesh(new THREE.CylinderGeometry(0.048,0.048,0.01,10),MB_M.coffee); t.position.y=0.05; g.add(t); return g; }
+function mbProps(n){
+  if (n.mbP) return n.mbP; const u=n.mesh.userData, P={};
+  const add=(par,o,x,y,z)=>{ o.position.set(x,y,z); o.visible=false; par.add(o); return o; };
+  const mk=(geo,mat)=>new THREE.Mesh(geo,mat);
+  P.cup=add(u.armR, mbCupMesh(), 0,-0.76,-0.08);
+  { const g=new THREE.Group(); g.add(mk(new THREE.CylinderGeometry(0.22,0.2,0.24,14),MB_M.pot)); const l=mk(new THREE.CylinderGeometry(0.23,0.23,0.03,14),MB_M.pot); l.position.y=0.13; g.add(l); for (const sx of [-1,1]){ const h=mk(new THREE.BoxGeometry(0.08,0.03,0.04),M.dark); h.position.set(sx*0.25,0.08,0); g.add(h); } P.pot=add(n.mesh,g,0,1.05,-0.42); }
+  { const g=new THREE.Group(); for (let i=0;i<6;i++){ const t=mk(new THREE.BoxGeometry(0.5,0.025,0.36),steelM); t.position.y=i*0.03; g.add(t); } P.stack=add(n.mesh,g,0,0.98,-0.42); }
+  P.box=add(n.mesh, mk(new THREE.BoxGeometry(0.5,0.3,0.38),MB_M.card), 0,1.1,-0.4);
+  { const g=new THREE.Group(); g.add(mk(new THREE.BoxGeometry(0.46,0.03,0.34),M.white)); for (let i=0;i<5;i++){ const f=mk(new THREE.SphereGeometry(0.06,8,6),lam([0xf08a24,0xd23b2a,0x8fbf3a][i%3])); f.position.set(-0.15+i*0.075,0.05,(i%2)*0.08-0.04); g.add(f); } P.plate=add(n.mesh,g,0,1.02,-0.42); }
+  { const g=new THREE.Group(); g.add(mk(new THREE.CylinderGeometry(0.18,0.16,0.14,12),MB_M.ramen)); const nd=mk(new THREE.CylinderGeometry(0.16,0.16,0.02,12),MB_M.noodle); nd.position.y=0.07; g.add(nd); P.bowl=add(n.mesh,g,0,1.05,-0.4); }
+  { const b=mk(new THREE.SphereGeometry(0.22,10,8),MB_M.bag); b.scale.set(1,1.3,1); P.bag=add(u.armL,b,0,-0.95,0); }
+  P.rag=add(u.armR, mk(new THREE.BoxGeometry(0.16,0.03,0.12),MB_M.rag), 0,-0.78,-0.04);
+  { const g=new THREE.Group(); g.add(mk(new THREE.BoxGeometry(0.42,0.2,0.18),MB_M.tool)); const h=mk(new THREE.BoxGeometry(0.3,0.06,0.03),M.dark); h.position.y=0.13; g.add(h); P.toolbox=add(u.armR,g,0,-0.86,0); }
+  { const g=new THREE.Group(); g.add(mk(new THREE.CylinderGeometry(0.12,0.12,0.22,12),MB_M.paint)); const h=mk(new THREE.TorusGeometry(0.1,0.01,4,10,Math.PI),M.dark); h.position.y=0.11; g.add(h); P.paint=add(u.armR,g,0,-0.86,0); }
+  { const r=mk(new THREE.TorusGeometry(0.22,0.07,6,14),MB_M.rope); r.rotation.x=Math.PI/2; const g=new THREE.Group(); g.add(r); P.rope=add(n.mesh,g,0,1.0,-0.38); }
+  { const g=new THREE.Group(); const pole=mk(new THREE.CylinderGeometry(0.02,0.02,1.15,6),M.wood); pole.position.set(0,0.5,-0.62); pole.rotation.x=0.51; g.add(pole); const hd=mk(new THREE.BoxGeometry(0.5,0.06,0.16),MB_M.mop); hd.position.set(0,0.03,-0.9); g.add(hd); P.mop=add(n.mesh,g,0.12,0,0); }
+  // 작업 중 바닥에 내려놓는 공구
+  P.ground={}; for (const k of ['toolbox','paint','rope']){ const o=P[k].clone(); o.visible=false; o.position.set(0,0,0); o.rotation.set(0,0,0); shipG.add(o); P.ground[k]=o; }
+  n.mbP=P; return P;
+}
+const MB_TWO = new Set(['pot','stack','box','plate','bowl','rope']);
+const MB_HAND = new Set(['cup','rag','toolbox','paint']);
+function mbPose(n, g, dt){
+  const u=n.mesh.userData, m=n.mesh; const arrived = n.area===g.a && Math.hypot(n.x-g.x,n.s-g.s)<0.1;
+  const now=performance.now()/1000+n.seed*1.7;
+  let hold = g.hold || (MB.drink[n.id]>G.t ? 'cup' : null);
+  if (g.hide && arrived){ m.visible=false; }
+  const act=g.act; let lean=0, rz=0;
+  const groundK = arrived && act==='work' && (hold==='toolbox'||hold==='paint'||hold==='rope') ? hold : null;
+  const showK = (groundK || (arrived && act==='sit' && hold==='bowl')) ? null : hold;
+  if (hold || n.mbP){ const P=mbProps(n);
+    for (const k of ['cup','pot','stack','box','plate','bowl','bag','rag','toolbox','paint','rope','mop']) P[k].visible = (k===showK);
+    for (const [k,o] of Object.entries(P.ground)){ o.visible = k===groundK && m.visible; if (o.visible){ const f=n.face*D2R; o.position.set(n.x+Math.cos(f)*0.55+Math.sin(f)*0.25, AREAS[n.area].y+(k==='rope'?0.07:0.11), -(n.s-Math.sin(f)*0.55+Math.cos(f)*0.25)); o.rotation.set(k==='rope'?Math.PI/2:0,0,0); } }
+  }
+  const WORK = {wipe:1,brew:1,place:1,pick:1,write:1,mop:1};
+  if (arrived && WORK[act]){ n.face=g.f; m.rotation.y=-g.f*D2R; }
+  if (showK && MB_TWO.has(showK)){ u.armL.rotation.x=u.armR.rotation.x=1.05; if (arrived && act==='place') { u.armL.rotation.x=u.armR.rotation.x=0.85+Math.sin(now*3)*0.08; lean=0.25; } }
+  if (arrived){
+    if (act==='wipe'){ u.legL.rotation.x=u.legR.rotation.x=0; u.armR.rotation.x=1.0+Math.sin(now*5)*0.18; rz=Math.cos(now*5)*0.35; u.armL.rotation.x=0.75; lean=0.38; }
+    else if (act==='mop'){ u.legL.rotation.x=u.legR.rotation.x=0; u.armL.rotation.x=u.armR.rotation.x=0.9+Math.sin(now*2.4)*0.15; if (n.mbP) n.mbP.mop.rotation.y=Math.sin(now*2.4)*0.35; lean=0.15; }
+    else if (act==='brew'){ u.legL.rotation.x=u.legR.rotation.x=0; u.armR.rotation.x=1.1+Math.sin(now*2)*0.25; u.armL.rotation.x=0.85; }
+    else if (act==='pick'){ u.legL.rotation.x=u.legR.rotation.x=0; u.armR.rotation.x=0.8+Math.sin(now*3)*0.3; u.armL.rotation.x=0.6; lean=0.35; }
+    else if (act==='place' && !showK){ u.legL.rotation.x=u.legR.rotation.x=0; u.armL.rotation.x=u.armR.rotation.x=0.85+Math.sin(now*3)*0.12; lean=0.25; }
+    else if (act==='write'){ u.legL.rotation.x=u.legR.rotation.x=0; u.armR.rotation.x=0.85+Math.sin(now*9)*0.06; u.armL.rotation.x=0.6; lean=0.22; }
+    if (g.chop){ const k=Math.max(0,Math.sin(now*1.7)); u.armR.rotation.x=0.6+k*1.2; u.armL.rotation.x=0.55; }
+  }
+  if (showK==='cup'){ const sip = arrived && (now%7)<1.3; u.armR.rotation.x = sip?2.15:0.85; rz = sip?-0.35:0; const P=n.mbP; P.cup.rotation.x=-u.armR.rotation.x+(sip?0.5:0); P.cup.rotation.z=-rz; }
+  if (showK && MB_HAND.has(showK) && showK!=='cup'){ const P=n.mbP; P[showK].rotation.x=-u.armR.rotation.x; }
+  if (showK==='bag' && n.mbP) n.mbP.bag.rotation.x=-u.armL.rotation.x;
+  if (rz || n.mbRz){ u.armR.rotation.z=rz; n.mbRz=!!rz; }
+  if (lean || n.mbLean){ m.rotation.x=-lean; n.mbLean=!!lean; }
+}
+function mbOn(ev){ if (ev==='restock') MB.taken=0; if (ev==='restock6') MB.taken=Math.max(0,MB.taken-6); if (ev==='collect') MB.dirty=0; }
+HOOK.tick.push((dt, sdt, dtg)=>{
+  const md=mbMd(), w=G.watch;
+  // 식판 수 집계
+  for (const [M] of MB_MEALS){ if (md>=M-25 && md<M){ const k=dayOf(G.t)+'@'+M; if (MB.mealK!==k){ MB.mealK=k; MB.taken=0; } } }
+  for (const n of Object.values(NPC)){
+    const g=n.goal; if (!g) continue;
+    if (g.act==='serve' && n.area==='mess'){ const k=dayOf(G.t)+'@'+(mealNow()||''); if (n.mbServeK!==k){ n.mbServeK=k; MB.taken++; } }
+    if (g.act==='return' && n.area==='mess') n.mbRet=true; else if (n.mbRet){ n.mbRet=false; MB.dirty++; }
+    if (g.mbKey && g.mbKey!==n.mbLastKey){ n.mbLastKey=g.mbKey; if (g.on) mbOn(g.on); }
+    if (g.mbBrew && n.area==='mess' && Math.hypot(n.x-g.x,n.s-g.s)<0.1 && n.mbSn) n.mbSn.brewed+=dtg/60;
+    if (n.mesh.visible || n.mbP) mbPose(n, g, dt);
+  }
+  if (G.tray==='full' && !MB.prevTray) MB.taken++;
+  if (MB.prevTray==='empty' && !G.tray) MB.dirty++;
+  MB.prevTray=G.tray; MB.dirty=Math.min(MB.dirty,16);
+  // 커피 심부름 진행
+  const e=MB.errand;
+  if (e){ const n=NPC[e.who];
+    if (!w || w.handed || w.cancelled || (e.who==='ab' && (ship.mode==='HAND' || G.enc || G.emg))){ if (e.who==='ab' && ship.mode==='HAND') say('조타수 정','타 잡겠습니다! 커피는 실습생 오면 부탁하십시오.'); MB.errand=null; }
+    else if (e.ph==='go'){ if ((n.area==='mess' && Math.hypot(n.x-MB_COF[0],n.s-MB_COF[1])<0.15) || G.t-e.t>15*60){ e.ph='brew'; e.t=G.t; } }
+    else if (e.ph==='brew'){ if (G.t-e.t>150){ e.ph='back'; e.t=G.t; } }
+    else if (e.ph==='back' && !G.modal && n.area===player.area && Math.hypot(n.x-player.x,n.s-player.s)<1.6) mbDeliver(n);
+  }
+  // 커피 배달 이벤트 후 받은 사람은 한동안 커피를 들고 마신다
+  if (MB.lastRev && MB.lastRev!==G.rev && MB.lastRev.type==='coffee' && MB.lastRev.done) MB.drink[MB.lastRev.who]=G.t+15*60;
+  MB.lastRev=G.rev;
+});
+HOOK.busy.push(()=>!!MB.errand);
+HOOK.reset.push(()=>{ Object.assign(MB,{taken:0, dirty:0, mealK:null, errand:null, cupUntil:0, drink:{}, lastRev:null, menuK:'', prevTray:false, gotCoffee:false, lightK:''}); for (const n of Object.values(NPC)){ n.mbSn=null; n.mbServeK=null; n.mbRet=false; } });
+
+/* --- 대화 --- */
+HOOK.talk.push((id, n)=>{
+  if (G.phase!=='free' || G.emg) return false;
+  if (G.enc?.night && !G.enc.ident && id==='ab') return false;
+  if (G.coffee && G.rev?.type==='coffee' && G.rev.who===id) return false;
+  if (questOffer(id)) return false;
+  for (const [k,q] of Object.entries(QUESTS)) if (q.giver===id && G.quests[k].state==='active') return false;
+  const w=G.watch, onW = w && w.relieved && !w.handed && !w.cancelled, md=mbMd(), l=n.lbl||'';
+  if (MB.errand?.who===id){ say(n.name, MB.errand.ph==='back'?'커피 여기 있습니다!':'커피 타러 가는 중입니다! 금방 올라가겠습니다.'); return true; }
+  if (id==='ab' && onW){
+    if (ship.mode==='HAND'){ if (NPC.cadet.area==='bridge') ask(n.name,'(타를 잡은 채) 항사님, 커피는 실습생한테 시킬까요?', [{t:'"응, 부탁해."',fn:()=>mbOrderCoffee('ab')},{t:'"아니, 조타에 집중해."',fn:()=>say(n.name,'네, 침로 유지하겠습니다!')}]); else say(n.name,'조타 중입니다! 침로 유지하고 있습니다.'); return true; }
+    ask(n.name,'항사님, 커피 한 잔 타 드릴까요?', [{t:'"고마워, 부탁해. 블랙으로."',fn:()=>mbOrderCoffee('ab')},{t:'"괜찮아, 견시 잘 부탁해."',fn:()=>say(n.name,'네! 견시 철저히 하겠습니다.')}]); return true;
+  }
+  if (id==='cadet' && onW && n.area==='bridge'){
+    ask(n.name,'네, 항사님! 부르셨습니까?', [{t:'"실습생, 커피 좀 부탁해."',fn:()=>mbOrderCoffee('cadet')},{t:'"지금 뭐 하고 있어?"',fn:()=>say(n.name,mbCadetExplain(l))},{t:'"견시 잘 부탁해."',fn:()=>say(n.name,'네! 이상 있으면 바로 보고하겠습니다.')}]); return true;
+  }
+  if (id==='cook'){
+    if (l.includes('휴식')) return false;
+    if (n.goal?.hide && !n.mesh.visible){ say(n.name,'(주방 안에서) 어어, 3항사? 지금 불 앞이라 바빠! 이따 와!'); return true; }
+    const m=mealNow();
+    if (m){ say(n.name, G.tray?'맛있게 먹어! 다 먹으면 식판은 퇴식구에.':'식판 들고 배식대에서 먹을 만큼 떠 가! 오늘 '+mbMenu(dayOf(G.t),m).main+' 맛있다.'); return true; }
+    if (l.includes('커피')){ say(n.name,'간식으로 과일 깎아 놨어. 하나 집어 가!'); return true; }
+    const L=['배는 먹는 게 반이야. 밥 잘 먹어야 당직도 잘 서지.','다음 끼니 준비 중이야. 메뉴판 봤어?','부식은 다음 항구에서 실어야 하는데, 채소가 벌써 간당간당해.'];
+    say(n.name, L[n.talkIdx++%L.length]); return true;
+  }
+  if (id==='mess'){
+    if (n.goal?.hide && !n.mesh.visible){ say(n.name,'(주방 안에서) 네~ 설거지 중입니다! 금방 나가요!'); return true; }
+    const L = l.includes('닦기')?['테이블 금방 닦을게요. 바다 위라 국물 흘리면 금방 끈적해져요.']: l.includes('쓰레기')?['쓰레기는 분리해서 버려야 해요. 바다에 버리면 마폴(MARPOL) 위반이라 큰일 나요!']:
+      l.includes('식판')?['식판 다 드시면 퇴식구에 올려 주세요!']: ['조리원 박입니다. 3항사님, 배고프시면 언제든 말씀하세요!','조리장님 밑에서 칼질부터 배우는 중이에요.','야식 라면은 밤에 셀프예요. 냄비는 꼭 씻어 두시고요!'];
+    say(n.name, L[n.talkIdx++%L.length]); return true;
+  }
+  if (n.goal?.mbSnack){ const L=['커피 한 잔 하고 가십쇼, 항사님. 오늘 바다 잔잔하네요.','이 시간에 커피 한 잔 해야 오후가 버텨집니다.','항사님도 한 잔? 믹스 커피가 최고죠.']; say(n.name,L[n.talkIdx++%L.length]); return true; }
+  if (l.includes('바둑')){ say(n.name, id==='capt'?'쉿, 지금 기관장 대마가 죽느냐 사느냐야.':'선장님 바둑이 너무 세. 오늘은 꼭 이긴다!'); return true; }
+  if (l.includes('카드')){ say(n.name,'항사님도 한 판? 지는 사람이 내일 갑판 청소입니다!'); return true; }
+  if (l.includes('라면')){ say(n.name, id==='so'?'00시 당직 전에 라면 하나는 먹어야지. 3항사도 먹을래?':'2항사님이 끓여 주신 라면이 제일 맛있습니다!'); return true; }
+  return false;
+});
+
+/* --- 식당 소품 · 상태 표시 --- */
+const MB_V = { pans:[[],[],[],[],[]], stack:[], dirty:[] };
+for (const o of shipG.children){
+  if (!o.isMesh) continue; const z=o.position.z;
+  if (o.material===steelM && o.geometry.parameters?.width===0.5 && o.geometry.parameters?.depth===0.36 && (Math.abs(o.position.x+2.65)<0.01 || Math.abs(o.position.x-7.3)<0.01)) o.visible=false;
+  if ([riceM,meatM,kimM,namM,soupM].includes(o.material) && Math.abs(z-49.6)<0.02 && o.position.y>DECK+1.15){ let bi=0; MB_PANX.forEach((x,i)=>{ if (Math.abs(o.position.x-x)<Math.abs(o.position.x-MB_PANX[bi])) bi=i; }); MB_V.pans[bi].push(o); }
+}
+{ const geo=new THREE.BoxGeometry(0.5,0.025,0.36), left=[lam(0x9a5a2e),lam(0xc8442c),lam(0xf6f3ea)];
+  for (let i=0;i<14;i++){ const t=new THREE.Mesh(geo,steelM); t.position.set(-2.65,DECK+1.12+i*0.03,49.6); shipG.add(t); MB_V.stack.push(t); }
+  for (let i=0;i<16;i++){ const t=new THREE.Group(); t.add(new THREE.Mesh(geo,steelM)); if (i%2===0){ const b=new THREE.Mesh(new THREE.BoxGeometry(0.08,0.012,0.06),left[i%3]); b.position.set(0.1-(i%4)*0.05,0.016,0.05); t.add(b); }
+    t.position.set(i<8?6.75:7.35, DECK+1.06+(i%8)*0.03, -(-49.8+(i%3)*0.015)); t.rotation.y=(i%5-2)*0.05; t.visible=false; shipG.add(t); MB_V.dirty.push(t); } }
+// 간식 접시, 바둑판, 카드, 라면 냄비
+const mbGrp = (x,y,s)=>{ const g=new THREE.Group(); g.position.set(x,y,-s); g.visible=false; shipG.add(g); return g; };
+MB_V.snack=mbGrp(0.5,DECK+1.21,-49.6); { MB_V.snack.add(new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.26,0.03,16),M.white)); for (let i=0;i<7;i++){ const f=new THREE.Mesh(new THREE.SphereGeometry(0.07,8,6),lam([0xf08a24,0xd23b2a,0x8fbf3a,0xf3e6c0][i%4])); f.position.set(Math.cos(i)*0.16,0.06,Math.sin(i)*0.16); MB_V.snack.add(f); } }
+MB_V.go=mbGrp(-3.5,DECK+0.9,-41); { const c=document.createElement('canvas'); c.width=c.height=128; const x=c.getContext('2d'); x.fillStyle='#d9a85a'; x.fillRect(0,0,128,128); x.strokeStyle='#3a2a10'; x.lineWidth=1; for (let i=0;i<10;i++){ x.beginPath(); x.moveTo(10+i*12,10); x.lineTo(10+i*12,118); x.stroke(); x.beginPath(); x.moveTo(10,10+i*12); x.lineTo(118,10+i*12); x.stroke(); }
+  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; const top=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.06,0.5),[lam(0xb58840),lam(0xb58840),new THREE.MeshLambertMaterial({map:t}),lam(0xb58840),lam(0xb58840),lam(0xb58840)]); MB_V.go.add(top);
+  for (let i=0;i<22;i++){ const st=new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.02,0.012,8),i%2?M.black:M.white); st.position.set(((i*7)%9-4)*0.047,0.035,((i*5)%9-4)*0.047); MB_V.go.add(st); }
+  for (const sx of [-1,1]){ const bowl=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.05,0.06,10),M.wood); bowl.position.set(sx*0.42,0.0,0); MB_V.go.add(bowl); } }
+MB_V.cards=mbGrp(-3.5,DECK+0.89,-45); for (let i=0;i<9;i++){ const cd=new THREE.Mesh(new THREE.BoxGeometry(0.09,0.004,0.13),i<5?M.white:lam(0x2b4d9a)); cd.position.set(-0.3+i*0.075,0.003+(i%3)*0.002,(i%2)*0.1-0.05); cd.rotation.y=(i-4)*0.15; MB_V.cards.add(cd); }
+MB_V.ramen=mbGrp(3.5,DECK+0.9,-45); { const p=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.18,0.14,14),MB_M.ramen); p.position.y=0.07; MB_V.ramen.add(p); const nd=new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.18,0.02,14),MB_M.noodle); nd.position.y=0.135; MB_V.ramen.add(nd);
+  for (const sx of [-1,1]){ const b=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.07,0.07,10),M.white); b.position.set(sx*0.62,0.035,0); MB_V.ramen.add(b); const nb=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.09,0.01,10),MB_M.noodle); nb.position.set(sx*0.62,0.07,0); MB_V.ramen.add(nb); } }
+// 주방(조리실) 출입문 + 문 너머 주방 그림
+{ const c=document.createElement('canvas'); c.width=128; c.height=256; const x=c.getContext('2d'); const gr=x.createLinearGradient(0,0,0,256); gr.addColorStop(0,'#c9b48a'); gr.addColorStop(1,'#6b604f'); x.fillStyle=gr; x.fillRect(0,0,128,256);
+  x.fillStyle='#b8c2ca'; x.fillRect(0,130,128,50); x.fillStyle='#8d979f'; x.fillRect(0,180,128,76); x.fillStyle='#2b2f35'; x.fillRect(14,118,40,14); x.fillRect(70,112,44,20); x.fillStyle='#ff8a3a'; x.fillRect(18,132,32,3); x.fillStyle='rgba(255,255,255,.35)'; x.beginPath(); x.arc(92,92,16,0,7); x.fill(); x.fillStyle='#9aa4ad'; x.fillRect(4,20,120,40);
+  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; wallPlane(1.1,2.2,t,4.1,DECK+1.1,-50.27,'fwd'); }
+box(0.08,2.35,0.1,M.dark,3.5,DECK+1.17,-50.24); box(0.08,2.35,0.1,M.dark,4.7,DECK+1.17,-50.24); box(1.28,0.1,0.1,M.dark,4.1,DECK+2.35,-50.24);
+wallPlane(1.1,0.28,textTex(['조리실 GALLEY'],512,128,'#3b4a55','#fff',52),4.1,DECK+2.62,-50.22,'fwd');
+MB_V.door=new THREE.Group(); MB_V.door.position.set(3.55,DECK,50.23); shipG.add(MB_V.door);
+{ const d=new THREE.Mesh(new THREE.BoxGeometry(1.1,2.2,0.05),lam(0x8d969e)); d.position.set(0.55,1.1,0); MB_V.door.add(d); const pw=new THREE.Mesh(new THREE.CircleGeometry(0.15,16),new THREE.MeshBasicMaterial({color:0xffe2a8})); pw.position.set(0.55,1.55,-0.03); pw.rotation.y=Math.PI; MB_V.door.add(pw); const kick=new THREE.Mesh(new THREE.BoxGeometry(1.0,0.25,0.06),steelM); kick.position.set(0.55,0.15,0); MB_V.door.add(kick); }
+// 갑판: 쓰레기 분리배출함, 페인트·공구 창고
+for (const [s,c] of [[-53.1,0x2e7d32],[-53.8,0x1f5fa8],[-54.5,0x8a8f96]]) cyl(0.28,0.28,0.8,lam(c),10.45,DECK+0.4,s);
+box(0.5,1.3,1.1,lam(0x7a8a3a),-10.5,DECK+0.65,-33.9);
+// 메뉴판 (끼니마다 교체)
+function mbMenu(day, m){
+  const party = day===1 && G.groups.includes('party');
+  const T = { 1:{b:['쌀밥 · 미역국 · 계란말이','김 · 배추김치 · 우유','미역국'], l:['쌀밥 · 된장찌개 · 제육볶음','시금치나물 · 배추김치','제육볶음'], d: party?['잡곡밥 · 김치찌개 · 고등어구이','★ 18:30 선장님 주최 삼겹살 회식 ★','고등어구이']:['잡곡밥 · 김치찌개 · 고등어구이','콩나물무침 · 깍두기','고등어구이']},
+    2:{b:['쌀밥 · 북엇국 · 계란말이','김 · 배추김치','북엇국'], l:['짜장밥 · 짬뽕국 · 탕수육','단무지 · 배추김치','탕수육'], d:['잡곡밥 · 소고기뭇국 · 닭볶음탕','콩나물무침 · 깍두기','닭볶음탕']} };
+  const r=(T[day]||T[2])[m]; return {l1:r[0], l2:r[1], main:r[2]};
+}
+function mbTrayLine(){ const m=mealNow()||'l'; const mm=mbMenu(dayOf(G.t),m); const c=mm.main.charCodeAt(mm.main.length-1); const p=(c>=0xAC00 && (c-0xAC00)%28)?'은':'는'; return mm.l1.replace(/ · /g,', ')+'… '+mm.main+p+' 조금 많이. 좋다.'; }
+MB_V.menu=wallPlane(3.2,1.1,new THREE.MeshBasicMaterial({color:0x22303a}),0,DECK+2.35,-50.22,'fwd');
+function mbMenuUpdate(md){
+  const day=dayOf(G.t); let k, lines;
+  if (md>=1080 || md<330){ k='n'; lines=['야식 23:30 · 라면 (셀프)','간식 10:00 / 15:00 · 커피 · 과일','내일 아침: '+mbMenu(day+(md>=1080?1:0),'b').l1]; }
+  else { const m = md<480?'b':md<765?'l':'d'; const mm=mbMenu(day,m); k=m; lines=[{b:'오늘의 메뉴 · 아침 07:00',l:'오늘의 메뉴 · 점심 11:30',d:'오늘의 메뉴 · 저녁 17:00'}[m], mm.l1, mm.l2]; }
+  k=day+k+G.groups.includes('party'); if (k===MB.menuK) return; MB.menuK=k;
+  const old=MB_V.menu.material.map; MB_V.menu.material.map=textTex(lines,768,264,'#22303a','#f3efe2',42); MB_V.menu.material.color.set(0xffffff); MB_V.menu.material.needsUpdate=true; old?.dispose();
+}
+// TV 화면 (경기 중계 애니메이션)
+const mbTvC=document.createElement('canvas'); mbTvC.width=256; mbTvC.height=128; const mbTvX=mbTvC.getContext('2d'); const mbTvT=new THREE.CanvasTexture(mbTvC); mbTvT.colorSpace=THREE.SRGBColorSpace;
+MB_V.tv=wallPlane(1.62,0.84,mbTvT,7.30,DECK+1.6,-44,'port');
+function mbTvDraw(on){ const x=mbTvX; if (!on){ x.fillStyle='#14202a'; x.fillRect(0,0,256,128); x.fillStyle='rgba(255,255,255,.06)'; x.fillRect(150,0,40,128); mbTvT.needsUpdate=true; return; }
+  const t=performance.now()/1000; x.fillStyle='#2f7d3a'; x.fillRect(0,0,256,128); x.fillStyle='#38894a'; for (let i=0;i<8;i++) if (i%2) x.fillRect(i*32,0,32,128);
+  x.strokeStyle='#e8f3e8'; x.lineWidth=2; x.strokeRect(8,10,240,108); x.beginPath(); x.moveTo(128,10); x.lineTo(128,118); x.stroke(); x.beginPath(); x.arc(128,64,16,0,7); x.stroke();
+  const bx=128+Math.sin(t*0.7)*90, by=64+Math.sin(t*1.3)*36;
+  for (let i=0;i<10;i++){ const px=128+Math.sin(t*0.7+i*0.6)*80+(i<5?-20:20)+Math.sin(i*3)*30, py=64+Math.cos(t*0.9+i)*40; x.fillStyle=i<5?'#e23b3b':'#f2f2f2'; x.fillRect(px-3,py-5,6,10); }
+  x.fillStyle='#fff'; x.beginPath(); x.arc(bx,by,3,0,7); x.fill();
+  x.fillStyle='rgba(0,0,0,.6)'; x.fillRect(6,4,92,18); x.fillStyle='#fff'; x.font='700 13px sans-serif'; x.fillText('세계로 FC 1 : 1 동해', 10, 17); mbTvT.needsUpdate=true; }
+// 천장 조명 (야간에는 일부 소등)
+MB_V.lights=[]; for (const [x,s] of [[-3.5,-45],[-3.5,-41],[3.5,-45],[3.5,-41],[0,-48],[0,-38]]){ const p=new THREE.Mesh(new THREE.PlaneGeometry(1.2,0.3),new THREE.MeshBasicMaterial({color:0xfff6dc})); p.rotation.x=Math.PI/2; p.position.set(x,DECK+3.27,-s); shipG.add(p); MB_V.lights.push(p); }
+// 1인칭 커피잔
+const mbCamCup=mbCupMesh(); mbCamCup.scale.setScalar(0.9); mbCamCup.position.set(0.3,-0.3,-0.72); mbCamCup.visible=false; camera.add(mbCamCup);
+HOOK.frame.push(dt=>{
+  const md=mbMd(); const party=G.phase==='party';
+  // 플레이어 커피잔
+  const cupOn = !!G.coffee || MB.cupUntil>G.t;
+  player.mesh.userData.cup.visible = cupOn;
+  mbCamCup.visible = cupOn && AREAS[player.area].indoor && !G.binoc && !G.panel && !G.tray;
+  if (mbCamCup.visible){ const ph=(performance.now()/1000)%9; const sip=!G.coffee && ph<1.2 ? Math.sin(ph/1.2*Math.PI) : 0; mbCamCup.position.set(0.3-sip*0.22,-0.3+sip*0.18,-0.72+sip*0.25); mbCamCup.rotation.set(sip*0.6,0,sip*0.25); }
+  // 배식대 음식 · 식판
+  MB_V.pans.forEach((arr,i)=>{ const on=party?false:mbPanOn(i,md); for (const o of arr) o.visible=on; });
+  const clean=clamp(14-MB.taken,0,14); MB_V.stack.forEach((t,i)=>t.visible=i<clean);
+  MB_V.dirty.forEach((t,i)=>t.visible=i<MB.dirty && !party);
+  MB_V.snack.visible = !party && ((md>=603 && md<645) || (md>=903 && md<945));
+  const seated=(id,x,s)=>NPC[id].area==='mess' && Math.hypot(NPC[id].x-x,NPC[id].s-s)<0.15;
+  MB_V.go.visible = !party && md>=1140 && md<1320 && (seated('ce',-1.9,-41) || seated('capt',-5.1,-41));
+  MB_V.cards.visible = !party && md>=1200 && md<1320 && (seated('os',-1.9,-45) || seated('abk',-5.1,-45));
+  MB_V.ramen.visible = md>=1413 && md<1436 && seated('so',1.9,-45);
+  mbMenuUpdate(md);
+  // 주방 문: 조리 인원이 지나갈 때 열림
+  const near=['cook','mess','so'].some(id=>{ const n=NPC[id]; return n.area==='mess' && Math.hypot(n.x-4.1,n.s+49.85)<1.3 && (n.goal?.hide || Math.hypot(n.x-4.1,n.s+49.85)>0.12); });
+  const tgt=near?1.25:0; MB_V.door.rotation.y += clamp(tgt-MB_V.door.rotation.y,-dt*4,dt*4);
+  // TV
+  const watching = Object.values(NPC).some(n=>n.area==='mess' && (n.lbl||'').includes('TV'));
+  MB_V.tv.visible=!party;
+  if (player.area==='mess' && !party){ MB.tvT-=dt; if (MB.tvT<=0){ MB.tvT=0.12; mbTvDraw(watching); } }
+  // 야간 조명
+  const night = (md>=1350 || md<330) && !(md>=1395 && md<1440);
+  if (night && player.area==='mess' && !G.black) indoorLight.intensity*=0.55;
+  const lk=night?'n':'d'; if (lk!==MB.lightK){ MB.lightK=lk; MB_V.lights.forEach((p,i)=>p.material.color.set(night && i!==2 && i!==4 ? 0x2a2e36 : 0xfff6dc)); }
+});
+window.__mb = { MB, NPC, mbOrderCoffee, mbMd };
 /* ---------- [/모듈 B] ---------- */
 
 /* ---------- [모듈 C] 말풍선 대화 · 인사 ---------- */
